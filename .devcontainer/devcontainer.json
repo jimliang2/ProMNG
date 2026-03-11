@@ -1,0 +1,13 @@
+{
+    "name": "ProMNG",
+    "image": "mcr.microsoft.com/devcontainers/python:3.11",
+    "postCreateCommand": "pip install fastapi uvicorn sqlalchemy bcrypt pyjwt",
+    "postStartCommand": "python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 &",
+    "forwardPorts": [8000],
+    "portsAttributes": {
+        "8000": {
+            "label": "ProMNG App",
+            "onAutoForward": "openBrowser"
+        }
+    }
+}
