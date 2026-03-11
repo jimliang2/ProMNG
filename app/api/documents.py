@@ -81,8 +81,13 @@ async def upload_document(
     return doc
 
 
+PREVIEWABLE_TYPES = {
+    'application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/gif',
+    'text/plain', 'text/csv',
+}
+
 @router.get("/documents/{doc_id}/download")
-def download_document(doc_id: int, db: Session = Depends(get_db)):
+def download_document(doc_id: int, inline: bool = False, db: Session = Depends(get_db)):
     doc = db.query(models.Document).filter(models.Document.id == doc_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
@@ -91,10 +96,22 @@ def download_document(doc_id: int, db: Session = Depends(get_db)):
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="File not found on disk")
 
+    mime = doc.mime_type or "application/octet-stream"
+    # If inline requested and file type is previewable, open in browser
+    if inline and mime in PREVIEWABLE_TYPES:
+        from starlette.responses import Response
+        with open(file_path, "rb") as f:
+            content = f.read()
+        return Response(
+            content=content,
+            media_type=mime,
+            headers={"Content-Disposition": f'inline; filename="{doc.original_name}"'}
+        )
+
     return FileResponse(
         path=str(file_path),
         filename=doc.original_name,
-        media_type=doc.mime_type or "application/octet-stream"
+        media_type=mime
     )
 
 

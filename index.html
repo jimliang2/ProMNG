@@ -4952,8 +4952,11 @@ const app = createApp({
             event.target.value = '';
         };
 
+        const previewableTypes = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'text/plain', 'text/csv']);
+
         const downloadDocument = (doc) => {
-            window.open(`${API_BASE}/documents/${doc.id}/download`, '_blank');
+            const canPreview = previewableTypes.has(doc.mime_type);
+            window.open(`${API_BASE}/documents/${doc.id}/download${canPreview ? '?inline=true' : ''}`, '_blank');
         };
 
         const deleteDocument = async (doc) => {
