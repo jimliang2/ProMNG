@@ -5,7 +5,7 @@ from pathlib import Path
 from datetime import datetime
 
 from app.core.database import engine, Base
-from app.api import auth, products, projects, tasks, samples, approvals, misc, customers, users
+from app.api import auth, products, projects, tasks, samples, approvals, misc, customers, users, documents
 
 Base.metadata.create_all(bind=engine)
 
@@ -50,6 +50,12 @@ def migrate_db():
         col_names2 = [r[1] for r in result2]
         if "phase_id" not in col_names2:
             db.execute(text("ALTER TABLE projects ADD COLUMN phase_id INTEGER"))
+            db.commit()
+        # Check if task_id column exists in documents table
+        result3 = db.execute(text("PRAGMA table_info(documents)")).fetchall()
+        col_names3 = [r[1] for r in result3]
+        if "task_id" not in col_names3:
+            db.execute(text("ALTER TABLE documents ADD COLUMN task_id INTEGER REFERENCES tasks(id)"))
             db.commit()
     except Exception as e:
         print(f"Migration error: {e}")
@@ -281,6 +287,7 @@ app.include_router(approvals.router, prefix="/api", tags=["Approvals"])
 app.include_router(misc.router, prefix="/api", tags=["Misc"])
 app.include_router(customers.router, prefix="/api", tags=["Customers"])
 app.include_router(users.router, prefix="/api/users", tags=["Users"])
+app.include_router(documents.router, prefix="/api", tags=["Documents"])
 
 
 @app.on_event("startup")

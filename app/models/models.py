@@ -90,6 +90,7 @@ class Product(Base):
     sample_requests = relationship("SampleRequest", back_populates="product")
     phases = relationship("ProductPhaseRecord", back_populates="product")
     meetings = relationship("PhaseMeeting", back_populates="product")
+    documents = relationship("Document", back_populates="product")
 
 class ProductPhaseRecord(Base):
     __tablename__ = "product_phases"
@@ -108,6 +109,7 @@ class ProductPhaseRecord(Base):
     tasks = relationship("Task", back_populates="phase")
     meetings = relationship("PhaseMeeting", back_populates="phase")
     phase_projects = relationship("Project", back_populates="phase")
+    documents = relationship("Document", back_populates="phase")
 
 class Project(Base):
     __tablename__ = "projects"
@@ -155,6 +157,7 @@ class Task(Base):
     phase = relationship("ProductPhaseRecord", back_populates="tasks")
     assignee_user = relationship("User", back_populates="tasks")
     predecessor = relationship("Task", remote_side=[id], foreign_keys=[predecessor_id])
+    documents = relationship("Document", back_populates="task")
 
 class SampleRequest(Base):
     __tablename__ = "sample_requests"
@@ -272,3 +275,24 @@ class PhaseMeeting(Base):
 
     phase = relationship("ProductPhaseRecord", back_populates="meetings")
     product = relationship("Product", back_populates="meetings")
+
+class Document(Base):
+    __tablename__ = "documents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(Integer, ForeignKey("products.id"))
+    phase_id = Column(Integer, ForeignKey("product_phases.id"), nullable=True)
+    task_id = Column(Integer, ForeignKey("tasks.id"), nullable=True)
+    uploader_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    filename = Column(String(255), nullable=False)
+    original_name = Column(String(255), nullable=False)
+    file_size = Column(Integer, default=0)
+    mime_type = Column(String(100))
+    category = Column(String(50), default="general")
+    description = Column(Text)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    product = relationship("Product", back_populates="documents")
+    phase = relationship("ProductPhaseRecord", back_populates="documents")
+    task = relationship("Task", back_populates="documents")
+    uploader = relationship("User")

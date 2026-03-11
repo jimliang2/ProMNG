@@ -224,6 +224,23 @@ class ApprovalResponse(ApprovalBase):
     class Config:
         from_attributes = True
 
+class DocumentResponse(BaseModel):
+    id: int
+    product_id: int
+    phase_id: Optional[int] = None
+    task_id: Optional[int] = None
+    uploader_id: Optional[int] = None
+    filename: str
+    original_name: str
+    file_size: int = 0
+    mime_type: Optional[str] = None
+    category: str = "general"
+    description: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
 class PermissionSchema(BaseModel):
     id: int
     feature: str

@@ -1012,7 +1012,20 @@
                 flex-shrink: 0;
             }
             .gt-del-btn:hover { background: #fee2e2; }
-            .gt-task-row:hover .gt-del-btn { display: inline-block; }
+            .gt-edit-btn {
+                display: none;
+                padding: 0 3px;
+                border: none;
+                background: transparent;
+                color: #3b82f6;
+                cursor: pointer;
+                font-size: 10px;
+                line-height: 16px;
+                border-radius: 3px;
+                flex-shrink: 0;
+            }
+            .gt-edit-btn:hover { background: #dbeafe; }
+            .gt-task-row:hover .gt-del-btn, .gt-task-row:hover .gt-edit-btn { display: inline-block; }
 
             .gt-res-select {
                 width: 100%;
@@ -1704,7 +1717,7 @@
                 background: #3b82f6;
                 color: white;
             }
-            .phase-task-row, .phase-meeting-row {
+            .phase-task-row, .phase-meeting-row, .phase-doc-row {
                 display: flex;
                 align-items: center;
                 gap: 8px;
@@ -1716,9 +1729,20 @@
                 border: 1px solid #f3f4f6;
                 transition: background 0.15s;
             }
-            .phase-task-row:hover, .phase-meeting-row:hover {
+            .phase-task-row:hover, .phase-meeting-row:hover, .phase-doc-row:hover {
                 background: #f0f9ff;
             }
+            .doc-icon { font-size: 16px; }
+            .doc-name { flex: 1; font-weight: 500; color: #2563eb; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .doc-name:hover { text-decoration: underline; }
+            .doc-size { color: #9ca3af; font-size: 11px; min-width: 55px; text-align: right; }
+            .doc-category { font-size: 10px; }
+            .doc-date { color: #9ca3af; font-size: 11px; min-width: 70px; }
+            .doc-upload-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+            .doc-category-select { padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 11px; }
+            .doc-upload-btn { cursor: pointer; white-space: nowrap; }
+            .task-docs-section { margin-top: 16px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
+            .task-docs-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
             .task-title, .meeting-title {
                 flex: 1;
                 font-weight: 500;
@@ -2125,6 +2149,7 @@
                                                                                         <div class="gt-col gt-col-num">{{ idx + 1 }}</div>
                                                                                         <div class="gt-col gt-col-name" :title="row.name">
                                                                                             <input class="gt-name-input" :value="row.name" @change="updateGanttTaskField(row, 'title', $event.target.value)" @keyup.enter="$event.target.blur()">
+                                                                                            <button class="gt-edit-btn" @click="openGanttTaskEdit(row)" title="編輯任務">✏</button>
                                                                                             <button class="gt-del-btn" @click="deleteGanttTask(row)" title="刪除任務">🗑</button>
                                                                                         </div>
                                                                                         <div class="gt-col gt-col-dur">{{ row.duration || '-' }}</div>
@@ -2280,6 +2305,8 @@
                                                                                 @click="phaseTab[ganttSelectedPhase.id]='projects'; loadPhaseProjects(ganttSelectedPhase)">📁 專案 ({{ phaseProjectCount(ganttSelectedPhase) }})</div>
                                                                             <div class="phase-tab" :class="{active: phaseTab[ganttSelectedPhase.id]==='meetings'}"
                                                                                 @click="phaseTab[ganttSelectedPhase.id]='meetings'">📅 會議 ({{ phaseMeetingCount(ganttSelectedPhase) }})</div>
+                                                                            <div class="phase-tab" :class="{active: phaseTab[ganttSelectedPhase.id]==='documents'}"
+                                                                                @click="phaseTab[ganttSelectedPhase.id]='documents'; loadPhaseDocuments(ganttSelectedPhase)">📄 文件 ({{ phaseDocumentCount(ganttSelectedPhase) }})</div>
                                                                         </div>
                                                                         <!-- Tasks Tab -->
                                                                         <div v-if="(phaseTab[ganttSelectedPhase.id]||'tasks')==='tasks'">
@@ -2337,11 +2364,37 @@
                                                                                 <button class="btn btn-primary btn-sm" style="white-space:nowrap;" @click="addPhaseMeeting(ganttSelectedPhase)">+ 新增</button>
                                                                             </div>
                                                                         </div>
+                                                                        <!-- Documents Tab -->
+                                                                        <div v-if="phaseTab[ganttSelectedPhase.id]==='documents'">
+                                                                            <div v-if="!getPhaseDocumentList(ganttSelectedPhase).length" class="phase-empty-msg">尚無文件，請上傳</div>
+                                                                            <div v-for="d in getPhaseDocumentList(ganttSelectedPhase)" :key="d.id" class="phase-doc-row">
+                                                                                <span class="doc-icon">{{ getDocIcon(d.original_name) }}</span>
+                                                                                <span class="doc-name clickable" @click="downloadDocument(d)" :title="d.original_name">{{ d.original_name }}</span>
+                                                                                <span class="doc-size">{{ formatFileSize(d.file_size) }}</span>
+                                                                                <span class="doc-category badge badge-primary">{{ docCategoryMap[d.category] || d.category }}</span>
+                                                                                <span class="doc-date">{{ d.created_at ? d.created_at.substring(0, 10) : '' }}</span>
+                                                                                <button class="btn-del" style="width:22px;height:22px;font-size:10px;" @click="deleteDocument(d)" title="刪除">🗑</button>
+                                                                            </div>
+                                                                            <div class="doc-upload-row">
+                                                                                <select class="doc-category-select" v-model="docUploadCategory">
+                                                                                    <option value="spec">規格書</option>
+                                                                                    <option value="schematic">電路圖</option>
+                                                                                    <option value="layout">Layout</option>
+                                                                                    <option value="test_report">測試報告</option>
+                                                                                    <option value="bom">BOM</option>
+                                                                                    <option value="review">Review資料</option>
+                                                                                    <option value="certification">認證文件</option>
+                                                                                    <option value="general">一般文件</option>
+                                                                                </select>
+                                                                                <label class="btn btn-primary btn-sm doc-upload-btn">
+                                                                                    📎 上傳檔案
+                                                                                    <input type="file" style="display:none;" @change="uploadPhaseDocument($event, ganttSelectedPhase)" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.zip,.rar">
+                                                                                </label>
+                                                                            </div>
+                                                                        </div>
                                                                     </div>
                                                                 </div>
                                                             </div>
-
-                                                            <!-- Products -->
                                                             <div v-if="currentView==='products'">
                                                                 <div class="card">
                                                                     <div class="card-header">
@@ -2426,7 +2479,7 @@
                                                                                 </td>
                                                                                 <td class="td-action">
                                                                                     <div class="action-btns">
-                                                                                        <button class="btn-edit" @click="startEditProduct(); viewProjectGantt(p)" title="編輯">✏</button>
+                                                                                        <button class="btn-edit" @click="openProductEditModal(p)" title="編輯">✏</button>
                                                                                         <button class="btn-del" @click="deleteProduct(p.id)" title="刪除">🗑</button>
                                                                                     </div>
                                                                                 </td>
@@ -2961,7 +3014,7 @@
 
             <!-- Task Edit Modal -->
             <div v-if="showTaskModal" class="modal-overlay" @click.self="showTaskModal=false">
-                <div class="modal" style="width:520px;">
+                <div class="modal" style="width:600px;max-height:90vh;overflow-y:auto;">
                     <div class="modal-header">
                         <span>編輯任務</span>
                         <button class="modal-close" @click="showTaskModal=false">&times;</button>
@@ -3012,10 +3065,117 @@
                                 <textarea class="form-input" v-model="taskForm.description" rows="2" placeholder="任務說明..."></textarea>
                             </div>
                         </div>
+                        <!-- Task Documents Section -->
+                        <div class="task-docs-section" v-if="taskForm.id">
+                            <div class="task-docs-header">
+                                <span style="font-weight:600;font-size:14px;">📎 附件文件</span>
+                                <label class="btn btn-primary btn-sm doc-upload-btn" style="margin-left:auto;font-size:12px;padding:3px 10px;">
+                                    📎 上傳檔案
+                                    <input type="file" style="display:none;" @change="uploadTaskDocument($event)" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.zip,.rar">
+                                </label>
+                            </div>
+                            <div v-if="!taskDocuments.length" style="color:#aaa;font-size:12px;padding:8px 0;">尚無附件</div>
+                            <div v-for="d in taskDocuments" :key="d.id" class="phase-doc-row" style="padding:4px 0;">
+                                <span class="doc-icon">{{ getDocIcon(d.original_name) }}</span>
+                                <span class="doc-name clickable" @click="downloadDocument(d)" :title="d.original_name">{{ d.original_name }}</span>
+                                <span class="doc-size">{{ formatFileSize(d.file_size) }}</span>
+                                <span class="doc-date">{{ d.created_at ? d.created_at.substring(0, 10) : '' }}</span>
+                                <button class="btn-del" style="width:20px;height:20px;font-size:9px;" @click="deleteTaskDocument(d)" title="刪除">🗑</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button class="btn btn-secondary" @click="showTaskModal=false">取消</button>
                         <button class="btn btn-primary" @click="submitTaskModal">儲存</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Edit Modal -->
+            <div v-if="showProductEditModal" class="modal-overlay" @click.self="showProductEditModal=false">
+                <div class="modal" style="width:620px;max-height:90vh;overflow-y:auto;">
+                    <div class="modal-header">
+                        <span>編輯產品</span>
+                        <button class="modal-close" @click="showProductEditModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group form-full">
+                                <label class="form-label">產品名稱</label>
+                                <input type="text" class="form-input" v-model="productEditForm.name">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">類型</label>
+                                <input type="text" class="form-input" v-model="productEditForm.type">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">狀態</label>
+                                <select class="form-input" v-model="productEditForm.status">
+                                    <option value="planning">規劃中</option>
+                                    <option value="active">進行中</option>
+                                    <option value="completed">已完成</option>
+                                    <option value="suspended">暫停</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">PM</label>
+                                <select class="form-input" v-model="productEditForm.pm_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">PJM</label>
+                                <select class="form-input" v-model="productEditForm.pjm_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">RD</label>
+                                <select class="form-input" v-model="productEditForm.rd_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group form-full">
+                                <label class="form-label">描述</label>
+                                <textarea class="form-input" v-model="productEditForm.description" rows="2" placeholder="產品說明..."></textarea>
+                            </div>
+                        </div>
+                        <!-- Product Documents Section -->
+                        <div class="task-docs-section" v-if="productEditForm.id">
+                            <div class="task-docs-header">
+                                <span style="font-weight:600;font-size:14px;">📎 產品文件</span>
+                                <select class="doc-category-select" v-model="productDocUploadCategory" style="margin-left:auto;">
+                                    <option value="spec">規格書</option>
+                                    <option value="schematic">電路圖</option>
+                                    <option value="layout">Layout</option>
+                                    <option value="test_report">測試報告</option>
+                                    <option value="bom">BOM</option>
+                                    <option value="review">Review資料</option>
+                                    <option value="certification">認證文件</option>
+                                    <option value="general">一般文件</option>
+                                </select>
+                                <label class="btn btn-primary btn-sm doc-upload-btn" style="font-size:12px;padding:3px 10px;">
+                                    📎 上傳檔案
+                                    <input type="file" style="display:none;" @change="uploadProductDocument($event)" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.zip,.rar">
+                                </label>
+                            </div>
+                            <div v-if="!productDocuments.length" style="color:#aaa;font-size:12px;padding:8px 0;">尚無文件</div>
+                            <div v-for="d in productDocuments" :key="d.id" class="phase-doc-row" style="padding:4px 0;">
+                                <span class="doc-icon">{{ getDocIcon(d.original_name) }}</span>
+                                <span class="doc-name clickable" @click="downloadDocument(d)" :title="d.original_name">{{ d.original_name }}</span>
+                                <span class="doc-size">{{ formatFileSize(d.file_size) }}</span>
+                                <span class="doc-category badge badge-primary" style="font-size:10px;">{{ docCategoryMap[d.category] || d.category }}</span>
+                                <span class="doc-date">{{ d.created_at ? d.created_at.substring(0, 10) : '' }}</span>
+                                <button class="btn-del" style="width:20px;height:20px;font-size:9px;" @click="deleteProductDocument(d)" title="刪除">🗑</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showProductEditModal=false">取消</button>
+                        <button class="btn btn-primary" @click="submitProductEditModal">儲存</button>
                     </div>
                 </div>
             </div>
@@ -4509,6 +4669,7 @@ const app = createApp({
             await loadPhaseTasks(phase);
             await loadPhaseMeetings(phase);
             await loadPhaseProjects(phase);
+            await loadPhaseDocuments(phase);
         };
 
         const loadPhaseTasks = async (phase) => {
@@ -4726,6 +4887,86 @@ const app = createApp({
             } catch (e) { console.error('Delete NPI phase error:', e); }
         };
 
+        // ========== Phase Documents Functions ==========
+
+        const phaseDocuments = ref({});
+        const docUploadCategory = ref('general');
+
+        const docCategoryMap = {
+            spec: '規格書', schematic: '電路圖', layout: 'Layout',
+            test_report: '測試報告', bom: 'BOM', review: 'Review資料',
+            certification: '認證文件', general: '一般文件'
+        };
+
+        const loadPhaseDocuments = async (phase) => {
+            if (!selectedProject.value) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/documents?phase_id=${phase.id}`);
+                if (res.ok) {
+                    phaseDocuments.value[phase.id] = await res.json();
+                }
+            } catch (e) { console.error('Load phase documents error:', e); }
+        };
+
+        const getPhaseDocumentList = (phase) => {
+            return phaseDocuments.value[phase.id] || [];
+        };
+
+        const phaseDocumentCount = (phase) => {
+            return (phaseDocuments.value[phase.id] || []).length;
+        };
+
+        const getDocIcon = (filename) => {
+            const ext = filename.split('.').pop().toLowerCase();
+            const icons = { pdf: '📕', doc: '📘', docx: '📘', xls: '📗', xlsx: '📗', ppt: '📙', pptx: '📙', txt: '📝', csv: '📊', png: '🖼', jpg: '🖼', jpeg: '🖼', zip: '📦', rar: '📦' };
+            return icons[ext] || '📄';
+        };
+
+        const formatFileSize = (bytes) => {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        };
+
+        const uploadPhaseDocument = async (event, phase) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('phase_id', phase.id);
+            formData.append('category', docUploadCategory.value);
+            formData.append('uploader_id', currentUser.value?.id || '');
+            try {
+                const res = await fetch(`${API_BASE}/products/${selectedProject.value.id}/documents`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token.value}` },
+                    body: formData
+                });
+                if (res.ok) {
+                    await loadPhaseDocuments(phase);
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    alert(err.detail || '上傳失敗');
+                }
+            } catch (e) { console.error('Upload error:', e); alert('上傳失敗'); }
+            event.target.value = '';
+        };
+
+        const downloadDocument = (doc) => {
+            window.open(`${API_BASE}/documents/${doc.id}/download`, '_blank');
+        };
+
+        const deleteDocument = async (doc) => {
+            if (!confirm(`確定刪除「${doc.original_name}」？`)) return;
+            try {
+                const res = await apiRequest(`/documents/${doc.id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    const phase = selectedProject.value.phases_detail.find(p => p.id === doc.phase_id);
+                    if (phase) await loadPhaseDocuments(phase);
+                }
+            } catch (e) { console.error('Delete document error:', e); }
+        };
+
         // ========== Product Editing ==========
 
         const startEditProduct = () => {
@@ -4751,6 +4992,92 @@ const app = createApp({
                     await loadData();
                 }
             } catch (e) { console.error('Save product edit error:', e); }
+        };
+
+        // ========== Product Edit Modal (from product list) ==========
+        const showProductEditModal = ref(false);
+        const productEditForm = ref({});
+        const productDocuments = ref([]);
+        const productDocUploadCategory = ref('general');
+
+        const loadProductDocuments = async (productId) => {
+            try {
+                const res = await apiRequest(`/products/${productId}/documents`);
+                if (res.ok) productDocuments.value = await res.json();
+                else productDocuments.value = [];
+            } catch (e) { productDocuments.value = []; }
+        };
+
+        const openProductEditModal = (p) => {
+            productEditForm.value = {
+                id: p.id,
+                name: p.name || '',
+                type: p.type || '',
+                status: p.status || 'planning',
+                description: p.description || '',
+                pm_id: p.pm_id || null,
+                pjm_id: p.pjm_id || null,
+                rd_id: p.rd_id || null
+            };
+            productDocUploadCategory.value = 'general';
+            showProductEditModal.value = true;
+            loadProductDocuments(p.id);
+        };
+
+        const submitProductEditModal = async () => {
+            const f = productEditForm.value;
+            if (!f.name || !f.name.trim()) return alert('產品名稱不可為空');
+            const body = {
+                name: f.name.trim(),
+                type: f.type?.trim() || '',
+                status: f.status,
+                description: f.description || '',
+                pm_id: f.pm_id || null,
+                pjm_id: f.pjm_id || null,
+                rd_id: f.rd_id || null
+            };
+            try {
+                const res = await apiRequest(`/products/${f.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                if (res.ok) {
+                    showProductEditModal.value = false;
+                    await loadData();
+                } else alert('儲存失敗');
+            } catch (e) { console.error('Submit product edit error:', e); alert('儲存失敗'); }
+        };
+
+        const uploadProductDocument = async (event) => {
+            const file = event.target.files[0];
+            if (!file || !productEditForm.value.id) return;
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('category', productDocUploadCategory.value);
+            formData.append('uploader_id', currentUser.value?.id || '');
+            try {
+                const res = await fetch(`${API_BASE}/products/${productEditForm.value.id}/documents`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token.value}` },
+                    body: formData
+                });
+                if (res.ok) {
+                    await loadProductDocuments(productEditForm.value.id);
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    alert(err.detail || '上傳失敗');
+                }
+            } catch (e) { console.error('Upload error:', e); alert('上傳失敗'); }
+            event.target.value = '';
+        };
+
+        const deleteProductDocument = async (doc) => {
+            if (!confirm(`確定刪除「${doc.original_name}」？`)) return;
+            try {
+                const res = await apiRequest(`/documents/${doc.id}`, { method: 'DELETE' });
+                if (res.ok) await loadProductDocuments(productEditForm.value.id);
+            } catch (e) { console.error('Delete product document error:', e); }
         };
 
         const viewUserTasks = (user) => {
@@ -4909,6 +5236,16 @@ const app = createApp({
         // Task Edit Modal
         const showTaskModal = ref(false);
         const taskForm = ref({});
+        const taskDocuments = ref([]);
+
+        const loadTaskDocuments = async (taskId) => {
+            if (!selectedProject.value) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/documents?task_id=${taskId}`);
+                if (res.ok) taskDocuments.value = await res.json();
+                else taskDocuments.value = [];
+            } catch (e) { taskDocuments.value = []; }
+        };
 
         const openTaskModal = (task) => {
             taskForm.value = {
@@ -4920,9 +5257,63 @@ const app = createApp({
                 status: task.status || 'todo',
                 progress: task.progress || 0,
                 start_date: task.start_date ? task.start_date.substring(0, 10) : '',
-                end_date: task.end_date ? task.end_date.substring(0, 10) : ''
+                end_date: task.end_date ? task.end_date.substring(0, 10) : '',
+                product_id: task.product_id,
+                phase_id: task.phase_id
             };
             showTaskModal.value = true;
+            loadTaskDocuments(task.id);
+        };
+
+        const openGanttTaskEdit = async (row) => {
+            // row is gantt row with taskId, phaseId, name etc. - build task-like object
+            const task = {
+                id: row.taskId,
+                title: row.name,
+                description: row.description || '',
+                assignee_id: row.assigneeId || null,
+                priority: row.priority || 'medium',
+                status: row.status || 'todo',
+                progress: row.progress || 0,
+                start_date: row.startDate || '',
+                end_date: row.endDate || '',
+                product_id: selectedProject.value?.id,
+                phase_id: row.phaseId
+            };
+            openTaskModal(task);
+        };
+
+        const uploadTaskDocument = async (event) => {
+            const file = event.target.files[0];
+            if (!file || !taskForm.value.id) return;
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('task_id', taskForm.value.id);
+            if (taskForm.value.phase_id) formData.append('phase_id', taskForm.value.phase_id);
+            formData.append('category', 'general');
+            formData.append('uploader_id', currentUser.value?.id || '');
+            try {
+                const res = await fetch(`${API_BASE}/products/${taskForm.value.product_id || selectedProject.value.id}/documents`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token.value}` },
+                    body: formData
+                });
+                if (res.ok) {
+                    await loadTaskDocuments(taskForm.value.id);
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    alert(err.detail || '上傳失敗');
+                }
+            } catch (e) { console.error('Upload error:', e); alert('上傳失敗'); }
+            event.target.value = '';
+        };
+
+        const deleteTaskDocument = async (doc) => {
+            if (!confirm(`確定刪除「${doc.original_name}」？`)) return;
+            try {
+                const res = await apiRequest(`/documents/${doc.id}`, { method: 'DELETE' });
+                if (res.ok) await loadTaskDocuments(taskForm.value.id);
+            } catch (e) { console.error('Delete task document error:', e); }
         };
 
         const submitTaskModal = async () => {
@@ -4930,12 +5321,22 @@ const app = createApp({
             const body = { title: f.title, description: f.description, assignee_id: f.assignee_id, priority: f.priority, status: f.status, progress: f.progress };
             if (f.start_date) body.start_date = f.start_date + 'T00:00:00';
             if (f.end_date) body.end_date = f.end_date + 'T00:00:00';
-            const res = await apiRequest(`/tasks/${f.id}`, {
+            const productId = f.product_id || selectedProject.value?.id;
+            let url = productId ? `/products/${productId}/tasks/${f.id}` : `/tasks/${f.id}`;
+            const res = await apiRequest(url, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
             });
-            if (res.ok) { showTaskModal.value = false; await loadData(); }
+            if (res.ok) {
+                showTaskModal.value = false;
+                // Refresh gantt tasks if in product context
+                if (productId && f.phase_id) {
+                    const phase = selectedProject.value?.phases_detail?.find(p => p.id === f.phase_id);
+                    if (phase) await loadPhaseTasks(phase);
+                }
+                await loadData();
+            }
             else alert('儲存失敗');
         };
 
@@ -5262,13 +5663,21 @@ const app = createApp({
             addPhaseProject, updatePhaseProject, deletePhaseProject,
             // NPI phase management
             addNpiPhase, deleteNpiPhase,
+            // Phase documents
+            phaseDocuments, docUploadCategory, docCategoryMap,
+            loadPhaseDocuments, getPhaseDocumentList, phaseDocumentCount,
+            getDocIcon, formatFileSize, uploadPhaseDocument, downloadDocument, deleteDocument,
             // Product editing functions
             startEditProduct, saveEditProduct,
+            // Product Edit Modal
+            showProductEditModal, productEditForm, productDocuments, productDocUploadCategory,
+            openProductEditModal, submitProductEditModal, uploadProductDocument, deleteProductDocument,
             savePermissions, saveData, updateSampleStatus, addProduct, submitAddProduct, showProductAddModal, productAddForm, deleteProduct, updateProductRole, addSample, addProject, addTask,
             updateApprovalStatus,
             // CRUD functions
             showUserModal, userForm, openUserModal, submitUserModal,
-            showTaskModal, taskForm, openTaskModal, submitTaskModal,
+            showTaskModal, taskForm, taskDocuments, openTaskModal, openGanttTaskEdit, submitTaskModal,
+            uploadTaskDocument, deleteTaskDocument, loadTaskDocuments,
             showSampleModal, sampleForm, openSampleModal, submitSampleModal,
             updateTaskStatus, deleteTask, updateProjectStatus, deleteProject,
             deleteSample, addApproval, deleteApproval, deleteUser

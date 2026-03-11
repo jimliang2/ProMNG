@@ -8,6 +8,7 @@ __pycache__/
 venv/
 env/
 *.egg-info/
+uploads/
 dist/
 build/
 .idea/
