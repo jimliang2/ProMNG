@@ -851,13 +851,14 @@
                 position: relative;
             }
             .gantter-left {
-                min-width: 580px;
-                max-width: 580px;
+                min-width: 620px;
+                max-width: 620px;
                 border-right: 2px solid #94a3b8;
                 display: flex;
                 flex-direction: column;
                 background: white;
                 z-index: 2;
+                overflow-x: auto;
             }
             .gantter-right {
                 flex: 1;
@@ -890,13 +891,13 @@
                 font-size: 11px;
             }
             .gt-col-num { width: 32px; min-width: 32px; }
-            .gt-col-name { width: 170px; min-width: 170px; text-align: left !important; padding-left: 8px !important; }
-            .gt-col-dur { width: 48px; min-width: 48px; }
-            .gt-col-pct { width: 48px; min-width: 48px; }
+            .gt-col-name { width: 140px; min-width: 140px; text-align: left !important; padding-left: 8px !important; }
+            .gt-col-dur { width: 42px; min-width: 42px; }
+            .gt-col-pct { width: 42px; min-width: 42px; }
             .gt-col-start { width: 88px; min-width: 88px; }
             .gt-col-end { width: 88px; min-width: 88px; }
             .gt-col-pred { width: 70px; min-width: 70px; }
-            .gt-col-res { width: 64px; min-width: 64px; border-right: none !important; }
+            .gt-col-res { width: 70px; min-width: 70px; border-right: none !important; }
 
             .gantter-table-body {
                 overflow-y: auto;
@@ -925,9 +926,37 @@
             .gt-phase-row {
                 background: #f1f5f9;
                 font-weight: 600;
+                min-height: 48px;
             }
             .gt-phase-row:hover { background: #e2e8f0; }
             .gt-phase-row .gt-col { font-weight: 600; }
+
+            .gt-schedule-badge {
+                font-size: 9px;
+                padding: 1px 4px;
+                border-radius: 3px;
+                margin-left: 4px;
+                font-weight: 700;
+                line-height: 14px;
+                display: inline-block;
+            }
+            .gt-schedule-badge.ahead { background: #dcfce7; color: #16a34a; }
+            .gt-schedule-badge.behind { background: #fee2e2; color: #dc2626; }
+            .gt-schedule-badge.on-track { background: #e0f2fe; color: #0284c7; }
+
+            .gt-planned-label {
+                font-size: 9px;
+                color: #94a3b8;
+                font-weight: 400;
+            }
+            .gt-planned-date {
+                font-size: 9px;
+            }
+            .gt-planned-date .gt-date-input {
+                font-size: 9px;
+                color: #94a3b8;
+                width: 74px;
+            }
 
             .gt-task-row .gt-col-name { padding-left: 24px !important; display: flex; align-items: center; gap: 2px; }
 
@@ -1042,6 +1071,7 @@
                 border-bottom: 1px solid #f1f5f9;
             }
             .gt-bar-row:hover { background: rgba(240, 249, 255, 0.5); }
+            .gt-bar-row-phase { min-height: 48px; }
 
             /* Grid columns in timeline */
             .gt-grid-col {
@@ -1103,6 +1133,16 @@
             }
             .gt-bar-summary::before { left: 0; }
             .gt-bar-summary::after { right: 0; }
+
+            .gt-bar-planned {
+                height: 10px;
+                top: 11px;
+                border: 2px dashed #94a3b8;
+                background: transparent;
+                border-radius: 2px;
+                pointer-events: none;
+                z-index: 4;
+            }
 
             .gt-bar-task {
                 background: #4a90d9;
@@ -1867,6 +1907,10 @@
                                                                             <div style="width:18px;height:12px;background:#ef4444;border-radius:2px;"></div>
                                                                             <span style="font-size:11px;color:#475569;">逾期</span>
                                                                         </div>
+                                                                        <div style="display:flex;align-items:center;gap:5px;">
+                                                                            <div style="width:18px;height:10px;border:2px dashed #94a3b8;border-radius:2px;"></div>
+                                                                            <span style="font-size:11px;color:#475569;">預計時程</span>
+                                                                        </div>
                                                                         <div style="font-size:11px;color:#999;margin-left:auto;">點擊日期可編輯 | 點擊階段展開詳情</div>
                                                                     </div>
 
@@ -1894,16 +1938,27 @@
                                                                                         <div class="gt-col gt-col-name">
                                                                                             <span class="gt-toggle">{{ ganttCollapsed[row.phaseId] ? '▶' : '▼' }}</span>
                                                                                             <span :class="'phase-tag phase-'+row.phaseName.toLowerCase()" style="font-size:10px;padding:1px 6px;">{{ row.phaseName }}</span>
-                                                                                            {{ row.name }}
+                                                                                            <span v-if="row.scheduleStatus==='ahead'" class="gt-schedule-badge ahead" :title="'超前 '+Math.abs(row.scheduleDelta)+' 天'">▲{{ Math.abs(row.scheduleDelta) }}天</span>
+                                                                                            <span v-else-if="row.scheduleStatus==='behind'" class="gt-schedule-badge behind" :title="'延遲 '+Math.abs(row.scheduleDelta)+' 天'">▼{{ Math.abs(row.scheduleDelta) }}天</span>
+                                                                                            <span v-else-if="row.scheduleStatus==='on-track'" class="gt-schedule-badge on-track">✓</span>
                                                                                             <button class="btn btn-danger btn-sm" style="padding:0 4px;font-size:9px;margin-left:4px;line-height:16px;" @click.stop="deleteNpiPhase(row.phaseObj)" title="刪除">✕</button>
                                                                                         </div>
-                                                                                        <div class="gt-col gt-col-dur">{{ row.duration || '-' }}</div>
-                                                                                        <div class="gt-col gt-col-pct">-</div>
+                                                                                        <div class="gt-col gt-col-dur">
+                                                                                            <div>{{ row.duration || '-' }}</div>
+                                                                                            <div v-if="row.plannedDuration" class="gt-planned-label">計{{ row.plannedDuration }}</div>
+                                                                                        </div>
+                                                                                        <div class="gt-col gt-col-pct">{{ row.progress > 0 ? row.progress + '%' : '-' }}</div>
                                                                                         <div class="gt-col gt-col-start">
-                                                                                            <input type="date" class="gt-date-input" :value="row.startDate" @change="updatePhaseDate(row.phaseObj, 'planned_start', $event.target.value)" :disabled="!canEditPlan">
+                                                                                            <div v-if="row.startDate" style="font-size:10px;">{{ row.startDate.slice(5) }}</div>
+                                                                                            <div class="gt-planned-date">
+                                                                                                <input type="date" class="gt-date-input" :value="row.plannedStart" @click.stop @change="updatePhaseDate(row.phaseObj, 'planned_start', $event.target.value)" :disabled="!canEditPlan" title="計畫開始">
+                                                                                            </div>
                                                                                         </div>
                                                                                         <div class="gt-col gt-col-end">
-                                                                                            <input type="date" class="gt-date-input" :value="row.endDate" @change="updatePhaseDate(row.phaseObj, 'planned_end', $event.target.value)" :disabled="!canEditPlan">
+                                                                                            <div v-if="row.endDate" style="font-size:10px;">{{ row.endDate.slice(5) }}</div>
+                                                                                            <div class="gt-planned-date">
+                                                                                                <input type="date" class="gt-date-input" :value="row.plannedEnd" @click.stop @change="updatePhaseDate(row.phaseObj, 'planned_end', $event.target.value)" :disabled="!canEditPlan" title="計畫結束">
+                                                                                            </div>
                                                                                         </div>
                                                                                         <div class="gt-col gt-col-pred"></div>
                                                                                         <div class="gt-col gt-col-res"></div>
@@ -1993,12 +2048,18 @@
 
                                                                                     <!-- Bars for each row -->
                                                                                     <template v-for="(row, idx) in ganttRows" :key="'bar-'+row.rowKey">
-                                                                                        <div class="gt-bar-row" v-if="!row.isAddRow">
+                                                                                        <div class="gt-bar-row" :class="{'gt-bar-row-phase': row.isPhase}" v-if="!row.isAddRow">
                                                                                             <!-- Phase summary bar -->
                                                                                             <div v-if="row.isPhase && row.startDate && row.endDate"
                                                                                                 class="gt-bar gt-bar-summary"
                                                                                                 :style="getGanttBarPos(row)"
                                                                                                 :title="row.phaseName + ': ' + row.startDate + ' ~ ' + row.endDate">
+                                                                                            </div>
+                                                                                            <!-- Phase planned bar (dashed outline) -->
+                                                                                            <div v-if="row.isPhase && row.plannedStart && row.plannedEnd"
+                                                                                                class="gt-bar gt-bar-planned"
+                                                                                                :style="getGanttBarPos({startDate: row.plannedStart, endDate: row.plannedEnd})"
+                                                                                                :title="'計畫: ' + row.plannedStart + ' ~ ' + row.plannedEnd">
                                                                                             </div>
                                                                                             <!-- Task bar -->
                                                                                             <div v-if="!row.isPhase && row.startDate && row.endDate"
@@ -2019,7 +2080,7 @@
                                                                                         <div class="gt-bar-row" v-if="row.isAddRow"></div>
                                                                                     </template>
                                                                                     <!-- Dependency arrows SVG -->
-                                                                                    <svg class="gt-dep-svg" :style="{width: ganttTotalWidth + 'px', height: (ganttRows.length * 32) + 'px'}">
+                                                                                    <svg class="gt-dep-svg" :style="{width: ganttTotalWidth + 'px', height: ganttRows.reduce((s,r) => s + (r.isPhase ? 48 : 32), 0) + 'px'}">
                                                                                         <defs><marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" class="gt-dep-arrow"/></marker></defs>
                                                                                         <template v-for="dep in ganttDependencies" :key="dep.key">
                                                                                             <path :d="dep.path" class="gt-dep-path" marker-end="url(#arrowhead)"/>
@@ -3520,11 +3581,54 @@ const app = createApp({
             if (!selectedProject.value || !selectedProject.value.phases_detail) return [];
             const rows = [];
             for (const phase of selectedProject.value.phases_detail) {
-                const pStart = phase.planned_start_date || '';
-                const pEnd = phase.planned_end_date || '';
+                // Calculate phase dates from child tasks
+                const tasks = phaseTasks.value[phase.id] || [];
+                let minStart = null, maxEnd = null;
+                for (const t of tasks) {
+                    if (t.start_date) {
+                        const d = new Date(t.start_date.slice(0, 10));
+                        if (!minStart || d < minStart) minStart = d;
+                    }
+                    if (t.end_date) {
+                        const d = new Date(t.end_date.slice(0, 10));
+                        if (!maxEnd || d > maxEnd) maxEnd = d;
+                    }
+                }
+                // Fallback to phase planned dates if no tasks have dates
+                const pStart = minStart ? minStart.toISOString().slice(0, 10) : (phase.planned_start_date || '');
+                const pEnd = maxEnd ? maxEnd.toISOString().slice(0, 10) : (phase.planned_end_date || '');
+                const plannedStart = phase.planned_start_date || '';
+                const plannedEnd = phase.planned_end_date || '';
                 let duration = null;
                 if (pStart && pEnd) {
                     duration = Math.ceil((new Date(pEnd) - new Date(pStart)) / 86400000) + 1;
+                }
+                let plannedDuration = null;
+                if (plannedStart && plannedEnd) {
+                    plannedDuration = Math.ceil((new Date(plannedEnd) - new Date(plannedStart)) / 86400000) + 1;
+                }
+                // Calculate average progress from tasks
+                let avgProgress = 0;
+                const tasksWithProgress = tasks.filter(t => t.start_date || t.end_date);
+                if (tasksWithProgress.length > 0) {
+                    avgProgress = Math.round(tasksWithProgress.reduce((sum, t) => sum + (t.progress || 0), 0) / tasksWithProgress.length);
+                }
+                // Schedule variance: compare actual end vs planned end
+                let scheduleStatus = 'none'; // 'ahead', 'behind', 'on-track', 'none'
+                let scheduleDelta = 0;
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                if (plannedEnd && pEnd) {
+                    const pe = new Date(plannedEnd);
+                    const ae = new Date(pEnd);
+                    scheduleDelta = Math.ceil((pe - ae) / 86400000);
+                    if (scheduleDelta > 0) scheduleStatus = 'ahead';
+                    else if (scheduleDelta < 0) scheduleStatus = 'behind';
+                    else scheduleStatus = 'on-track';
+                } else if (plannedEnd && !pEnd) {
+                    // No actual end yet, check if planned end is past
+                    const pe = new Date(plannedEnd);
+                    if (today > pe) { scheduleStatus = 'behind'; scheduleDelta = Math.ceil((pe - today) / 86400000); }
                 }
                 rows.push({
                     rowKey: 'phase-' + phase.id,
@@ -3536,8 +3640,13 @@ const app = createApp({
                     name: '',
                     startDate: pStart,
                     endDate: pEnd,
+                    plannedStart: plannedStart,
+                    plannedEnd: plannedEnd,
+                    plannedDuration: plannedDuration ? plannedDuration + '天' : '',
                     duration: duration ? duration + '天' : '',
-                    progress: 0,
+                    progress: avgProgress,
+                    scheduleStatus: scheduleStatus,
+                    scheduleDelta: scheduleDelta,
                     resource: '',
                     predecessor: '',
                     status: phase.status || 'pending',
@@ -3761,12 +3870,19 @@ const app = createApp({
             const dw = ganttDayWidth.value;
             const startD = new Date(start);
             startD.setHours(0, 0, 0, 0);
-            const rowH = 32;
+
+            // Build cumulative Y offsets (phase rows = 48px, others = 32px)
+            const rowYCenter = [];
+            let cumY = 0;
+            for (let i = 0; i < rows.length; i++) {
+                const h = rows[i].isPhase ? 48 : 32;
+                rowYCenter.push(cumY + h / 2);
+                cumY += h;
+            }
 
             for (let i = 0; i < rows.length; i++) {
                 const row = rows[i];
                 if (row.isPhase || row.isAddRow || !row.predecessorId) continue;
-                // Find predecessor row
                 const predIdx = rows.findIndex(r => r.taskId === row.predecessorId);
                 if (predIdx < 0) continue;
                 const pred = rows[predIdx];
@@ -3778,11 +3894,10 @@ const app = createApp({
                 succStart.setHours(0, 0, 0, 0);
 
                 const x1 = (Math.floor((predEnd - startD) / 86400000) + 1) * dw;
-                const y1 = predIdx * rowH + rowH / 2;
+                const y1 = rowYCenter[predIdx];
                 const x2 = Math.floor((succStart - startD) / 86400000) * dw;
-                const y2 = i * rowH + rowH / 2;
+                const y2 = rowYCenter[i];
 
-                // Draw an L-shaped path: go right from pred end, then down, then right to successor start
                 const midX = x1 + 10;
                 const path = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
 
