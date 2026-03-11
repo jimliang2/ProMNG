@@ -1116,30 +1116,18 @@
             .gt-bar-task { cursor: grab; }
             .gt-bar-task.dragging { cursor: grabbing; opacity: 0.85; box-shadow: 0 4px 16px rgba(0,0,0,0.3); z-index: 20; }
             .gt-bar-summary {
-                height: 10px;
-                top: 11px;
-                border-radius: 2px;
+                height: 18px;
+                top: 15px;
+                border-radius: 3px;
                 background: #1e40af;
             }
-            .gt-bar-summary::before, .gt-bar-summary::after {
-                content: '';
-                position: absolute;
-                bottom: -5px;
-                width: 0;
-                height: 0;
-                border-left: 5px solid transparent;
-                border-right: 5px solid transparent;
-                border-top: 5px solid #1e40af;
-            }
-            .gt-bar-summary::before { left: 0; }
-            .gt-bar-summary::after { right: 0; }
 
             .gt-bar-planned {
-                height: 10px;
-                top: 11px;
+                height: 18px;
+                top: 15px;
                 border: 2px dashed #94a3b8;
                 background: transparent;
-                border-radius: 2px;
+                border-radius: 3px;
                 pointer-events: none;
                 z-index: 4;
             }
@@ -1322,6 +1310,44 @@
                 gap: 10px;
             }
 
+            /* -- Form Grid for Modals -- */
+            .form-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 14px 16px;
+            }
+            .form-full { grid-column: 1 / -1; }
+            .form-group { display: flex; flex-direction: column; gap: 4px; }
+            .form-label {
+                font-size: 12px;
+                font-weight: 600;
+                color: #475569;
+                letter-spacing: 0.3px;
+            }
+            .form-input {
+                padding: 8px 10px;
+                border: 1px solid #d1d5db;
+                border-radius: 6px;
+                font-size: 13px;
+                transition: border 0.15s, box-shadow 0.15s;
+                background: #fff;
+            }
+            .form-input:focus {
+                outline: none;
+                border-color: #3b82f6;
+                box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+            }
+            .form-input::placeholder { color: #94a3b8; }
+            select.form-input {
+                appearance: none;
+                -webkit-appearance: none;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2394a3b8'/%3E%3C/svg%3E");
+                background-repeat: no-repeat;
+                background-position: right 10px center;
+                padding-right: 28px;
+                cursor: pointer;
+            }
+
             .form-group {
                 margin-bottom: 16px;
             }
@@ -1353,6 +1379,107 @@
                 border-radius: 6px;
                 font-size: 13px;
             }
+
+            .role-select {
+                padding: 3px 4px;
+                border: 1px solid #e2e8f0;
+                border-radius: 4px;
+                font-size: 12px;
+                background: white;
+                width: 100%;
+                appearance: none;
+                -webkit-appearance: none;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2394a3b8'/%3E%3C/svg%3E");
+                background-repeat: no-repeat;
+                background-position: right 4px center;
+                padding-right: 16px;
+                cursor: pointer;
+            }
+            .role-select:hover { border-color: #94a3b8; }
+            .role-select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+
+            /* -- Product Table Professional Styles -- */
+            .product-table-wrap { overflow-x: auto; }
+            .product-table { table-layout: fixed; }
+            .product-table th {
+                padding: 10px 8px;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                color: #64748b;
+                background: #f8fafc;
+                border-bottom: 2px solid #e2e8f0;
+                white-space: nowrap;
+                text-align: center;
+            }
+            .product-table th:first-child { text-align: left; padding-left: 14px; }
+            .product-table td {
+                padding: 10px 8px;
+                font-size: 13px;
+                vertical-align: middle;
+                border-bottom: 1px solid #f1f5f9;
+            }
+            .product-table tbody tr { transition: background 0.15s; }
+            .product-table tbody tr:hover { background: #f0f9ff; }
+
+            .td-name { white-space: nowrap; padding-left: 14px !important; }
+            .td-name .clickable { font-size: 13px; font-weight: 600; }
+            .td-type { color: #64748b; font-size: 12px; text-align: center; }
+            .td-phases { line-height: 1.8; }
+            .td-role { text-align: center; }
+            .td-action { text-align: center; }
+
+            .phase-chip {
+                display: inline-block;
+                padding: 1px 6px;
+                border-radius: 3px;
+                font-size: 10px;
+                font-weight: 700;
+                margin: 1px 2px;
+                letter-spacing: 0.3px;
+            }
+            .phase-chip.phase-p0 { background: #fef3c7; color: #92400e; }
+            .phase-chip.phase-c0 { background: #dbeafe; color: #1e40af; }
+            .phase-chip.phase-p1 { background: #d1fae5; color: #065f46; }
+            .phase-chip.phase-c1 { background: #e0e7ff; color: #3730a3; }
+            .phase-chip.phase-p2 { background: #fce7f3; color: #9d174d; }
+            .phase-chip.phase-c2 { background: #cffafe; color: #155e75; }
+            .phase-chip.phase-p3 { background: #ede9fe; color: #5b21b6; }
+            .phase-chip.phase-mp { background: #1f2937; color: #fff; }
+
+            .td-schedule { white-space: nowrap; text-align: center; font-size: 12px; }
+            .sch-date { font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace; font-size: 11px; color: #334155; }
+            .sch-sep { color: #94a3b8; margin: 0 2px; font-size: 10px; }
+            .sch-empty { color: #d1d5db; }
+
+            .td-progress { text-align: center; }
+            .prog-wrap { display: flex; align-items: center; gap: 6px; justify-content: center; }
+            .prog-bar { width: 48px; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+            .prog-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+            .prog-text { font-size: 12px; font-weight: 600; color: #334155; min-width: 28px; text-align: right; }
+
+            .td-status { text-align: center; }
+            .sch-badge {
+                display: inline-block;
+                padding: 2px 8px;
+                border-radius: 10px;
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 0.3px;
+            }
+            .sch-badge.ahead { background: #dcfce7; color: #15803d; }
+            .sch-badge.behind { background: #fee2e2; color: #dc2626; }
+            .sch-badge.on-track { background: #e0f2fe; color: #0369a1; }
+
+            .btn-del {
+                width: 26px; height: 26px;
+                border: none; border-radius: 6px;
+                background: #fee2e2; color: #dc2626;
+                font-size: 12px; cursor: pointer;
+                transition: all 0.15s;
+                display: inline-flex; align-items: center; justify-content: center;
+            }
+            .btn-del:hover { background: #fca5a5; color: #991b1b; }
 
             .action-btns {
                 display: flex;
@@ -1696,10 +1823,10 @@
                                 <div class="nav-item" :class="{active:currentView==='approvals'}"
                                     @click="currentView='approvals'">簽核審批
                                 </div>
-                                <div class="nav-item" :class="{active:currentView==='users'}"
+                                <div v-if="isAdmin" class="nav-item" :class="{active:currentView==='users'}"
                                     @click="currentView='users'">
                                     使用者管理</div>
-                                <div class="nav-item" :class="{active:currentView==='permissions'}"
+                                <div v-if="isAdmin" class="nav-item" :class="{active:currentView==='permissions'}"
                                     @click="currentView='permissions'">
                                     權限設定</div>
                             </div>
@@ -2193,40 +2320,87 @@
                                                                             @click="addProduct">+
                                                                             新增</button>
                                                                     </div>
-                                                                    <table class="data-table">
+                                                                    <div class="product-table-wrap">
+                                                                    <table class="data-table product-table">
                                                                         <thead>
                                                                             <tr>
-                                                                                <th>產品名稱</th>
-                                                                                <th>類型</th>
-                                                                                <th>進度</th>
-                                                                                <th>進度</th>
-                                                                                <th>狀態</th>
-                                                                                <th>操作</th>
+                                                                                <th style="width:130px;">產品名稱</th>
+                                                                                <th style="width:70px;">類型</th>
+                                                                                <th style="width:140px;">階段</th>
+                                                                                <th style="width:72px;">PM</th>
+                                                                                <th style="width:72px;">PJM</th>
+                                                                                <th style="width:72px;">RD</th>
+                                                                                <th style="width:110px;">計畫時程</th>
+                                                                                <th style="width:110px;">實際時程</th>
+                                                                                <th style="width:90px;">進度</th>
+                                                                                <th style="width:62px;">時程狀態</th>
+                                                                                <th style="width:48px;"></th>
                                                                             </tr>
                                                                         </thead>
                                                                         <tbody>
                                                                             <tr v-for="p in products" :key="p.id">
-                                                                                <td><strong class="clickable"
-                                                                                        @click="viewProjectGantt(p)">{{
-                                                                                        p.name }}</strong>
+                                                                                <td class="td-name">
+                                                                                    <strong class="clickable" @click="viewProjectGantt(p)">{{ p.name }}</strong>
                                                                                 </td>
-                                                                                <td>{{ p.type }}</td>
-                                                                                <td><span v-for="ph in p.phases"
-                                                                                        :key="ph"
-                                                                                        :class="'phase-tag phase-'+ph.toLowerCase()">{{
-                                                                                        ph }}</span></td>
-                                                                                <td>{{ p.actual }}%</td>
-                                                                                <td><span
-                                                                                        :class="'badge badge-'+(p.actual>=p.planned?'success':'danger')">{{
-                                                                                        p.actual>=p.planned?'正常':'延遲'
-                                                                                        }}</span></td>
-                                                                                <td><button
-                                                                                        class="btn btn-danger btn-sm"
-                                                                                        @click="deleteProduct(p.id)">刪除</button>
+                                                                                <td class="td-type">{{ p.type || '-' }}</td>
+                                                                                <td class="td-phases">
+                                                                                    <span v-for="ph in p.phases" :key="ph" :class="'phase-chip phase-'+ph.toLowerCase()">{{ ph }}</span>
+                                                                                </td>
+                                                                                <td class="td-role">
+                                                                                    <select class="role-select" :value="p.pm_id||''" @change="updateProductRole(p, 'pm_id', $event.target.value)">
+                                                                                        <option value="">-</option>
+                                                                                        <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                                                                    </select>
+                                                                                </td>
+                                                                                <td class="td-role">
+                                                                                    <select class="role-select" :value="p.pjm_id||''" @change="updateProductRole(p, 'pjm_id', $event.target.value)">
+                                                                                        <option value="">-</option>
+                                                                                        <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                                                                    </select>
+                                                                                </td>
+                                                                                <td class="td-role">
+                                                                                    <select class="role-select" :value="p.rd_id||''" @change="updateProductRole(p, 'rd_id', $event.target.value)">
+                                                                                        <option value="">-</option>
+                                                                                        <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                                                                    </select>
+                                                                                </td>
+                                                                                <td class="td-schedule">
+                                                                                    <template v-if="p.schedule_planned_start || p.schedule_planned_end">
+                                                                                        <span class="sch-date">{{ (p.schedule_planned_start||'').slice(5) }}</span>
+                                                                                        <span class="sch-sep">~</span>
+                                                                                        <span class="sch-date">{{ (p.schedule_planned_end||'').slice(5) }}</span>
+                                                                                    </template>
+                                                                                    <span v-else class="sch-empty">-</span>
+                                                                                </td>
+                                                                                <td class="td-schedule">
+                                                                                    <template v-if="p.schedule_actual_start || p.schedule_actual_end">
+                                                                                        <span class="sch-date">{{ (p.schedule_actual_start||'').slice(5) }}</span>
+                                                                                        <span class="sch-sep">~</span>
+                                                                                        <span class="sch-date">{{ (p.schedule_actual_end||'').slice(5) }}</span>
+                                                                                    </template>
+                                                                                    <span v-else class="sch-empty">-</span>
+                                                                                </td>
+                                                                                <td class="td-progress">
+                                                                                    <div class="prog-wrap">
+                                                                                        <div class="prog-bar">
+                                                                                            <div class="prog-fill" :style="{width: p.actual+'%', background: p.actual>=100?'#10b981':p.actual>=50?'#3b82f6':'#f59e0b'}"></div>
+                                                                                        </div>
+                                                                                        <span class="prog-text">{{ p.actual }}%</span>
+                                                                                    </div>
+                                                                                </td>
+                                                                                <td class="td-status">
+                                                                                    <span v-if="p.schedule_status==='ahead'" class="sch-badge ahead">▲{{ Math.abs(p.schedule_delta) }}天</span>
+                                                                                    <span v-else-if="p.schedule_status==='behind'" class="sch-badge behind">▼{{ Math.abs(p.schedule_delta) }}天</span>
+                                                                                    <span v-else-if="p.schedule_status==='on-track'" class="sch-badge on-track">✓</span>
+                                                                                    <span v-else :class="'sch-badge '+(p.actual>=p.planned?'on-track':'behind')">{{ p.actual>=p.planned?'正常':'延遲' }}</span>
+                                                                                </td>
+                                                                                <td class="td-action">
+                                                                                    <button class="btn-del" @click="deleteProduct(p.id)" title="刪除">✕</button>
                                                                                 </td>
                                                                             </tr>
                                                                         </tbody>
                                                                     </table>
+                                                                    </div>
                                                                 </div>
                                                             </div>
 
@@ -2424,7 +2598,7 @@
                                                                                 <div class="card">
                                                                                     <div class="back-btn"
                                                                                         @click="currentView='resources'">
-                                                                                        全部清除資源管理
+                                                                                        ← 返回資源管理
                                                                                     </div>
                                                                                     <div class="card-header">
                                                                                         <div class="card-title">{{
@@ -2469,7 +2643,7 @@
                                                                                                     v-if="userProjects.length===0">
                                                                                                     <td colspan="4"
                                                                                                         style="text-align:center;color:#999;">
-                                                                                                        ?</td>
+                                                                                                        無資料</td>
                                                                                                 </tr>
                                                                                             </tbody>
                                                                                         </table>
@@ -2511,7 +2685,7 @@
                                                                                                     v-if="userTasks.length===0">
                                                                                                     <td colspan="4"
                                                                                                         style="text-align:center;color:#999;">
-                                                                                                        ?</td>
+                                                                                                        無資料</td>
                                                                                                 </tr>
                                                                                             </tbody>
                                                                                         </table>
@@ -2547,7 +2721,7 @@
                                                                                                         v-if="userSamples.length===0">
                                                                                                         <td colspan="4"
                                                                                                             style="text-align:center;color:#999;">
-                                                                                                            ?</td>
+                                                                                                            無資料</td>
                                                                                                     </tr>
                                                                                                 </tbody>
                                                                                             </table>
@@ -2564,9 +2738,9 @@
                                                                                         <table class="data-table">
                                                                                             <thead>
                                                                                                 <tr>
-                                                                                                    <th>???</th>
+                                                                                                    <th>標題</th>
                                                                                                     <th>類型</th>
-                                                                                                    <th>金額</th>
+                                                                                                    <th>申請人</th>
                                                                                                     <th>狀態</th>
                                                                                                     <th>操作</th>
                                                                                                 </tr>
@@ -2613,9 +2787,9 @@
                                                                                             <thead>
                                                                                                 <tr>
                                                                                                     <th>帳號</th>
-                                                                                                    <th>角色</th>
-                                                                                                    <th>???</th>
+                                                                                                    <th>姓名</th>
                                                                                                     <th>部門</th>
+                                                                                                    <th>角色</th>
                                                                                                 </tr>
                                                                                             </thead>
                                                                                             <tbody>
@@ -2692,6 +2866,56 @@
             </template>
 
             <!-- Phase Edit Modal -->
+            <div v-if="showProductAddModal" class="modal-overlay" @click.self="showProductAddModal=false">
+                <div class="modal" style="width:520px;">
+                    <div class="modal-header">
+                        <span>新增產品</span>
+                        <button class="modal-close" @click="showProductAddModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">產品名稱 <span style="color:#dc2626;">*</span></label>
+                                <input type="text" class="form-input" v-model="productAddForm.name" placeholder="例: WPC-200 無線充電" autofocus>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">類型</label>
+                                <input type="text" class="form-input" v-model="productAddForm.type" placeholder="例: 無線充電、電源模組">
+                            </div>
+                            <div class="form-group form-full">
+                                <label class="form-label">描述</label>
+                                <textarea class="form-input" v-model="productAddForm.description" rows="2" placeholder="產品說明..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">PM</label>
+                                <select class="form-input" v-model="productAddForm.pm_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">PJM</label>
+                                <select class="form-input" v-model="productAddForm.pjm_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">RD</label>
+                                <select class="form-input" v-model="productAddForm.rd_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showProductAddModal=false">取消</button>
+                        <button class="btn btn-primary" @click="submitAddProduct" :disabled="!productAddForm.name.trim()">建立</button>
+                    </div>
+                </div>
+            </div>
+
             <div v-if="showPhaseModal" class="modal-overlay" @click.self="showPhaseModal=false">
                 <div class="modal">
                     <div class="modal-header">
@@ -2815,17 +3039,17 @@ const app = createApp({
                 return '甘特圖 - ' + selectedProject.value.name;
             }
             const titles = {
-                dashboard: 'Dashboard',
-                gantt: 'Gantt',
-                products: 'Products',
-                samples: 'Samples',
-                projects: 'Projects',
-                tasks: 'Tasks',
-                resources: 'Resources',
-                userTasks: 'User Tasks',
-                approvals: 'Approvals',
-                users: 'Users',
-                permissions: 'Permissions'
+                dashboard: '儀表板',
+                gantt: '甘特圖',
+                products: '產品開發',
+                samples: '樣品需求',
+                projects: '專案管理',
+                tasks: '任務管理',
+                resources: '資源管理',
+                userTasks: '人員工作量',
+                approvals: '簽核審批',
+                users: '使用者管理',
+                permissions: '權限設定'
             };
             return titles[currentView.value] || 'ProMNG';
         });
@@ -3295,20 +3519,34 @@ const app = createApp({
         };
 
         const addProduct = async () => {
-            const name = prompt('Product name:');
-            if (!name) return;
-            const type = prompt('Product type (optional):', '') || '';
+            productAddForm.value = { name: '', type: '', description: '', pm_id: null, pjm_id: null, rd_id: null };
+            showProductAddModal.value = true;
+        };
+
+        const showProductAddModal = ref(false);
+        const productAddForm = ref({ name: '', type: '', description: '', pm_id: null, pjm_id: null, rd_id: null });
+
+        const submitAddProduct = async () => {
+            const f = productAddForm.value;
+            if (!f.name.trim()) return;
+            const body = { name: f.name.trim() };
+            if (f.type.trim()) body.type = f.type.trim();
+            if (f.description.trim()) body.description = f.description.trim();
+            if (f.pm_id) body.pm_id = f.pm_id;
+            if (f.pjm_id) body.pjm_id = f.pjm_id;
+            if (f.rd_id) body.rd_id = f.rd_id;
 
             const res = await apiRequest('/products', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, type })
+                body: JSON.stringify(body)
             });
 
             if (res.ok) {
+                showProductAddModal.value = false;
                 await loadData();
             } else {
-                alert('Failed to create product.');
+                alert('建立失敗');
             }
         };
 
@@ -3319,6 +3557,19 @@ const app = createApp({
                 products.value = products.value.filter(p => p.id !== id);
             } else {
                 alert('Failed to delete product.');
+            }
+        };
+
+        const updateProductRole = async (product, field, value) => {
+            const body = {};
+            body[field] = value ? parseInt(value) : null;
+            const res = await apiRequest(`/products/${product.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            if (res.ok) {
+                await loadData();
             }
         };
 
@@ -4638,7 +4889,7 @@ const app = createApp({
             addNpiPhase, deleteNpiPhase,
             // Product editing functions
             startEditProduct, saveEditProduct,
-            savePermissions, saveData, addProduct, deleteProduct, addSample, addProject, addTask,
+            savePermissions, saveData, addProduct, submitAddProduct, showProductAddModal, productAddForm, deleteProduct, updateProductRole, addSample, addProject, addTask,
             updateApprovalStatus
         };
     }

@@ -21,8 +21,8 @@ class UserUpdate(BaseModel):
 
 class UserResponse(UserBase):
     id: int
-    is_active: bool
-    created_at: datetime
+    is_active: Optional[bool] = True
+    created_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
@@ -60,7 +60,9 @@ class ProductBase(BaseModel):
     description: Optional[str] = None
 
 class ProductCreate(ProductBase):
-    pass
+    pm_id: Optional[int] = None
+    pjm_id: Optional[int] = None
+    rd_id: Optional[int] = None
 
 class ProductUpdate(BaseModel):
     name: Optional[str] = None
@@ -69,6 +71,9 @@ class ProductUpdate(BaseModel):
     status: Optional[str] = None
     planned_progress: Optional[int] = None
     actual_progress: Optional[int] = None
+    pm_id: Optional[int] = None
+    pjm_id: Optional[int] = None
+    rd_id: Optional[int] = None
 
 class ProductPhaseDetail(BaseModel):
     id: int
@@ -91,6 +96,18 @@ class ProductResponse(ProductBase):
     created_at: datetime
     phases: List[str] = []
     phases_detail: List[ProductPhaseDetail] = []
+    pm_id: Optional[int] = None
+    pjm_id: Optional[int] = None
+    rd_id: Optional[int] = None
+    pm_name: Optional[str] = None
+    pjm_name: Optional[str] = None
+    rd_name: Optional[str] = None
+    schedule_planned_start: Optional[str] = None
+    schedule_planned_end: Optional[str] = None
+    schedule_actual_start: Optional[str] = None
+    schedule_actual_end: Optional[str] = None
+    schedule_status: Optional[str] = None
+    schedule_delta: Optional[int] = None
     
     class Config:
         from_attributes = True

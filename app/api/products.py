@@ -17,6 +17,7 @@ def _phase_sort_key(phase_name: str) -> int:
         return 999
 
 def _build_product_response(p, db: Session) -> dict:
+    from datetime import date as _date
     phases = db.query(models.ProductPhaseRecord).filter(models.ProductPhaseRecord.product_id == p.id).all()
     phases = sorted(phases, key=lambda ph: _phase_sort_key(ph.phase))
     phases_list = [ph.phase for ph in phases]
@@ -31,6 +32,63 @@ def _build_product_response(p, db: Session) -> dict:
             "actual_end_date": ph.actual_end,
             "content": ph.content
         })
+
+    # Aggregate planned schedule from phases
+    planned_starts = [ph.planned_start for ph in phases if ph.planned_start]
+    planned_ends = [ph.planned_end for ph in phases if ph.planned_end]
+    schedule_planned_start = min(planned_starts) if planned_starts else None
+    schedule_planned_end = max(planned_ends) if planned_ends else None
+
+    # Aggregate actual schedule from tasks (task dates are datetime or string)
+    tasks = db.query(models.Task).filter(models.Task.product_id == p.id).all()
+    actual_starts = [t.start_date for t in tasks if t.start_date]
+    actual_ends = [t.end_date for t in tasks if t.end_date]
+    schedule_actual_start = min(actual_starts) if actual_starts else None
+    schedule_actual_end = max(actual_ends) if actual_ends else None
+
+    # Normalize to date strings
+    def _to_datestr(v):
+        if v is None:
+            return None
+        if hasattr(v, 'strftime'):
+            return v.strftime('%Y-%m-%d')
+        return str(v)[:10]
+
+    schedule_planned_start = _to_datestr(schedule_planned_start)
+    schedule_planned_end = _to_datestr(schedule_planned_end)
+    schedule_actual_start = _to_datestr(schedule_actual_start)
+    schedule_actual_end = _to_datestr(schedule_actual_end)
+
+    # Schedule variance
+    schedule_status = None
+    schedule_delta = None
+    if schedule_planned_end and schedule_actual_end:
+        from datetime import datetime as _dt
+        pe = _dt.strptime(schedule_planned_end, '%Y-%m-%d').date()
+        ae = _dt.strptime(schedule_actual_end, '%Y-%m-%d').date()
+        schedule_delta = (pe - ae).days
+        schedule_status = 'ahead' if schedule_delta > 0 else ('behind' if schedule_delta < 0 else 'on-track')
+    elif schedule_planned_end and not schedule_actual_end:
+        from datetime import datetime as _dt
+        pe = _dt.strptime(schedule_planned_end, '%Y-%m-%d').date()
+        if _date.today() > pe:
+            schedule_delta = (pe - _date.today()).days
+            schedule_status = 'behind'
+
+    # PM / PJM / RD names
+    pm_name = None
+    pjm_name = None
+    rd_name = None
+    if p.pm_id:
+        pm_user = db.query(models.User).filter(models.User.id == p.pm_id).first()
+        pm_name = pm_user.full_name if pm_user else None
+    if p.pjm_id:
+        pjm_user = db.query(models.User).filter(models.User.id == p.pjm_id).first()
+        pjm_name = pjm_user.full_name if pjm_user else None
+    if p.rd_id:
+        rd_user = db.query(models.User).filter(models.User.id == p.rd_id).first()
+        rd_name = rd_user.full_name if rd_user else None
+
     return {
         "id": p.id,
         "name": p.name,
@@ -45,7 +103,19 @@ def _build_product_response(p, db: Session) -> dict:
         "end_date": p.end_date,
         "created_at": p.created_at,
         "phases": phases_list,
-        "phases_detail": phases_detail
+        "phases_detail": phases_detail,
+        "pm_id": p.pm_id,
+        "pjm_id": p.pjm_id,
+        "rd_id": p.rd_id,
+        "pm_name": pm_name,
+        "pjm_name": pjm_name,
+        "rd_name": rd_name,
+        "schedule_planned_start": schedule_planned_start,
+        "schedule_planned_end": schedule_planned_end,
+        "schedule_actual_start": schedule_actual_start,
+        "schedule_actual_end": schedule_actual_end,
+        "schedule_status": schedule_status,
+        "schedule_delta": schedule_delta
     }
 
 @router.get("/products", response_model=List[schemas.ProductResponse])
