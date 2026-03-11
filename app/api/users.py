@@ -56,6 +56,10 @@ def update_user_role(user_id: int, role_update: schemas.UserUpdate, db: Session 
     if db_user is None:
         raise HTTPException(status_code=404, detail="User not found")
 
+    if role_update.full_name:
+        db_user.full_name = role_update.full_name
+    if role_update.email is not None:
+        db_user.email = role_update.email
     if role_update.role:
         db_user.role = role_update.role
     if role_update.department:

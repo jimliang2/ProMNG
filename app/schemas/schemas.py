@@ -115,9 +115,9 @@ class ProductResponse(ProductBase):
 class ProjectBase(BaseModel):
     name: str
     description: Optional[str] = None
-    product_id: int
+    product_id: Optional[int] = None
     phase_id: Optional[int] = None
-    owner_id: int
+    owner_id: Optional[int] = None
 
 class ProjectCreate(ProjectBase):
     pass
@@ -133,9 +133,9 @@ class ProjectResponse(ProjectBase):
     status: str
     progress: int
     phase_id: Optional[int] = None
-    start_date: Optional[datetime]
-    end_date: Optional[datetime]
-    created_at: datetime
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
+    created_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
@@ -195,8 +195,8 @@ class SampleRequestResponse(SampleRequestBase):
     sample_no: str
     requester_id: int
     status: str
-    notes: Optional[str]
-    created_at: datetime
+    notes: Optional[str] = None
+    created_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
@@ -218,8 +218,8 @@ class ApprovalResponse(ApprovalBase):
     id: int
     applicant_id: int
     status: str
-    notes: Optional[str]
-    created_at: datetime
+    notes: Optional[str] = None
+    created_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True

@@ -1481,6 +1481,36 @@
             }
             .btn-del:hover { background: #fca5a5; color: #991b1b; }
 
+            .btn-edit {
+                width: 26px; height: 26px;
+                border: none; border-radius: 6px;
+                background: #dbeafe; color: #2563eb;
+                font-size: 12px; cursor: pointer;
+                transition: all 0.15s;
+                display: inline-flex; align-items: center; justify-content: center;
+            }
+            .btn-edit:hover { background: #93c5fd; color: #1d4ed8; }
+
+            .btn-approve {
+                width: 26px; height: 26px;
+                border: none; border-radius: 6px;
+                background: #d1fae5; color: #059669;
+                font-size: 12px; cursor: pointer;
+                transition: all 0.15s;
+                display: inline-flex; align-items: center; justify-content: center;
+            }
+            .btn-approve:hover { background: #6ee7b7; color: #047857; }
+
+            .btn-reject {
+                width: 26px; height: 26px;
+                border: none; border-radius: 6px;
+                background: #fee2e2; color: #dc2626;
+                font-size: 12px; cursor: pointer;
+                transition: all 0.15s;
+                display: inline-flex; align-items: center; justify-content: center;
+            }
+            .btn-reject:hover { background: #fca5a5; color: #991b1b; }
+
             .action-btns {
                 display: flex;
                 gap: 6px;
@@ -1782,9 +1812,9 @@
                 <div class="login-title">ProMNG</div>
                 <div class="login-sub">NPI 專案管理系統</div>
                     <form @submit.prevent="handleLogin">
-    <input type="text" v-model="loginForm.username" class="form-input" placeholder="Username" required>
-    <input type="password" v-model="loginForm.password" class="form-input" placeholder="Password" required>
-    <button type="submit" class="btn-login">Login</button>
+    <input type="text" v-model="loginForm.username" class="form-input" placeholder="帳號" required>
+    <input type="password" v-model="loginForm.password" class="form-input" placeholder="密碼" required>
+    <button type="submit" class="btn-login">登入</button>
 </form>
                     <div style="text-align:center;margin-top:16px;font-size:12px;color:#666;">
                         預設帳號:<br>
@@ -2068,7 +2098,7 @@
                                                                                             <span v-if="row.scheduleStatus==='ahead'" class="gt-schedule-badge ahead" :title="'超前 '+Math.abs(row.scheduleDelta)+' 天'">▲{{ Math.abs(row.scheduleDelta) }}天</span>
                                                                                             <span v-else-if="row.scheduleStatus==='behind'" class="gt-schedule-badge behind" :title="'延遲 '+Math.abs(row.scheduleDelta)+' 天'">▼{{ Math.abs(row.scheduleDelta) }}天</span>
                                                                                             <span v-else-if="row.scheduleStatus==='on-track'" class="gt-schedule-badge on-track">✓</span>
-                                                                                            <button class="btn btn-danger btn-sm" style="padding:0 4px;font-size:9px;margin-left:4px;line-height:16px;" @click.stop="deleteNpiPhase(row.phaseObj)" title="刪除">✕</button>
+                                                                                            <button class="btn btn-danger btn-sm" style="padding:0 4px;font-size:9px;margin-left:4px;line-height:16px;" @click.stop="deleteNpiPhase(row.phaseObj)" title="刪除">🗑</button>
                                                                                         </div>
                                                                                         <div class="gt-col gt-col-dur">
                                                                                             <div>{{ row.duration || '-' }}</div>
@@ -2095,7 +2125,7 @@
                                                                                         <div class="gt-col gt-col-num">{{ idx + 1 }}</div>
                                                                                         <div class="gt-col gt-col-name" :title="row.name">
                                                                                             <input class="gt-name-input" :value="row.name" @change="updateGanttTaskField(row, 'title', $event.target.value)" @keyup.enter="$event.target.blur()">
-                                                                                            <button class="gt-del-btn" @click="deleteGanttTask(row)" title="刪除任務">✕</button>
+                                                                                            <button class="gt-del-btn" @click="deleteGanttTask(row)" title="刪除任務">🗑</button>
                                                                                         </div>
                                                                                         <div class="gt-col gt-col-dur">{{ row.duration || '-' }}</div>
                                                                                         <div class="gt-col gt-col-pct">
@@ -2263,7 +2293,7 @@
                                                                                     <option value="in_progress">進行中</option>
                                                                                     <option value="done">完成</option>
                                                                                 </select>
-                                                                                <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseTask(ganttSelectedPhase, t)">✕</button>
+                                                                                <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseTask(ganttSelectedPhase, t)" title="刪除">🗑</button>
                                                                             </div>
                                                                         </div>
                                                                         <!-- Projects Tab -->
@@ -2279,7 +2309,7 @@
                                                                                     <option value="completed">完成</option>
                                                                                     <option value="suspended">暫停</option>
                                                                                 </select>
-                                                                                <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseProject(ganttSelectedPhase, p)">✕</button>
+                                                                                <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseProject(ganttSelectedPhase, p)" title="刪除">🗑</button>
                                                                             </div>
                                                                             <div class="inline-add-row">
                                                                                 <input placeholder="新增專案名稱..." v-model="newProjectName[ganttSelectedPhase.id]" @keyup.enter="addPhaseProject(ganttSelectedPhase)">
@@ -2298,7 +2328,7 @@
                                                                                 <span class="meeting-title">{{ m.title }}</span>
                                                                                 <span class="meeting-date">{{ m.meeting_date || '-' }} {{ m.meeting_time || '' }}</span>
                                                                                 <span class="meeting-attendees" :title="m.attendees">{{ m.attendees || '-' }}</span>
-                                                                                <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseMeeting(ganttSelectedPhase, m)">✕</button>
+                                                                                <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseMeeting(ganttSelectedPhase, m)" title="刪除">🗑</button>
                                                                             </div>
                                                                             <div class="inline-add-row">
                                                                                 <input placeholder="會議名稱..." v-model="newMeetingTitle[ganttSelectedPhase.id]" @keyup.enter="addPhaseMeeting(ganttSelectedPhase)">
@@ -2334,7 +2364,7 @@
                                                                                 <th style="width:110px;">實際時程</th>
                                                                                 <th style="width:90px;">進度</th>
                                                                                 <th style="width:62px;">時程狀態</th>
-                                                                                <th style="width:48px;"></th>
+                                                                                <th style="width:64px;">操作</th>
                                                                             </tr>
                                                                         </thead>
                                                                         <tbody>
@@ -2395,7 +2425,10 @@
                                                                                     <span v-else :class="'sch-badge '+(p.actual>=p.planned?'on-track':'behind')">{{ p.actual>=p.planned?'正常':'延遲' }}</span>
                                                                                 </td>
                                                                                 <td class="td-action">
-                                                                                    <button class="btn-del" @click="deleteProduct(p.id)" title="刪除">✕</button>
+                                                                                    <div class="action-btns">
+                                                                                        <button class="btn-edit" @click="startEditProduct(); viewProjectGantt(p)" title="編輯">✏</button>
+                                                                                        <button class="btn-del" @click="deleteProduct(p.id)" title="刪除">🗑</button>
+                                                                                    </div>
                                                                                 </td>
                                                                             </tr>
                                                                         </tbody>
@@ -2418,9 +2451,10 @@
                                                                                 <tr>
                                                                                     <th>樣品名稱</th>
                                                                                     <th>產品</th>
+                                                                                    <th>數量</th>
+                                                                                    <th>交付日期</th>
                                                                                     <th>狀態</th>
-                                                                                    <th>操作</th>
-                                                                                    <th>狀態</th>
+                                                                                    <th>狀態變更</th>
                                                                                     <th>操作</th>
                                                                                 </tr>
                                                                             </thead>
@@ -2439,14 +2473,17 @@
                                                                                     <td>
                                                                                         <select class="status-select"
                                                                                             v-model="s.status"
-                                                                                            @change="saveData">
-                                                                                            <option value="pending">
-                                                                                                待處理</option>
-                                                                                            <option value="in_progress">
-                                                                                                進行中</option>
-                                                                                            <option value="completed">
-                                                                                                已完成</option>
+                                                                                            @change="updateSampleStatus(s)">
+                                                                                            <option value="pending">待處理</option>
+                                                                                            <option value="in_progress">進行中</option>
+                                                                                            <option value="completed">已完成</option>
                                                                                         </select>
+                                                                                    </td>
+                                                                                    <td>
+                                                                                        <div class="action-btns">
+                                                                                            <button class="btn-edit" @click="openSampleModal(s)" title="編輯">✏</button>
+                                                                                            <button class="btn-del" @click="deleteSample(s.id)" title="刪除">🗑</button>
+                                                                                        </div>
                                                                                     </td>
                                                                                 </tr>
                                                                             </tbody>
@@ -2472,7 +2509,7 @@
                                                                                         <th>負責人</th>
                                                                                         <th>進度</th>
                                                                                         <th>狀態</th>
-                                                                                        <th>??⊿??</th>
+                                                                                        <th>操作</th>
                                                                                     </tr>
                                                                                 </thead>
                                                                                 <tbody>
@@ -2493,14 +2530,18 @@
                                                                                                 </div>
                                                                                             </div>
                                                                                         </td>
-                                                                                        <td><span
-                                                                                                :class="'badge badge-'+(p.status=='active'?'success':'warning')">{{
-                                                                                                statusMap[p.status]
-                                                                                                }}</span>
+                                                                                        <td>
+                                                                                            <select class="status-select" v-model="p.status" @change="updateProjectStatus(p)">
+                                                                                                <option value="planning">規劃中</option>
+                                                                                                <option value="active">進行中</option>
+                                                                                                <option value="completed">已完成</option>
+                                                                                            </select>
                                                                                         </td>
-                                                                                        <td><button
-                                                                                                class="btn btn-secondary btn-sm"
-                                                                                                @click="viewProjectGanttByName(p.product)">查看</button>
+                                                                                        <td>
+                                                                                            <div class="action-btns">
+                                                                                                <button class="btn-edit" @click="viewProjectGanttByName(p.product)" title="查看/編輯">✏</button>
+                                                                                                <button class="btn-del" @click="deleteProject(p.id)" title="刪除">🗑</button>
+                                                                                            </div>
                                                                                         </td>
                                                                                     </tr>
                                                                                 </tbody>
@@ -2526,29 +2567,30 @@
                                                                                             <th>負責人</th>
                                                                                             <th>狀態</th>
                                                                                             <th>進度</th>
+                                                                                            <th>操作</th>
                                                                                         </tr>
                                                                                     </thead>
                                                                                     <tbody>
-                                                                                        <tr v-for="t in tasks"
-                                                                                            :key="t.id">
+                                                                                        <tr v-for="t in tasks" :key="t.id">
                                                                                             <td>{{ t.title }}</td>
                                                                                             <td>{{ t.product }}</td>
-                                                                                            <td class="clickable"
-                                                                                                @click="viewUserTasks(getUserByName(t.owner))">
-                                                                                                {{ t.owner
-                                                                                                }}</td>
-                                                                                            <td><span
-                                                                                                    :class="'badge badge-'+(t.status=='done'?'success':t.status=='in_progress'?'primary':'warning')">{{
-                                                                                                    statusMap[t.status]
-                                                                                                    }}</span>
+                                                                                            <td class="clickable" @click="viewUserTasks(getUserByName(t.owner))">{{ t.owner }}</td>
+                                                                                            <td>
+                                                                                                <select class="status-select" v-model="t.status" @change="updateTaskStatus(t)">
+                                                                                                    <option value="todo">待辦</option>
+                                                                                                    <option value="in_progress">進行中</option>
+                                                                                                    <option value="done">已完成</option>
+                                                                                                </select>
                                                                                             </td>
                                                                                             <td>
-                                                                                                <div class="progress-bar"
-                                                                                                    style="width:80px">
-                                                                                                    <div class="progress-fill"
-                                                                                                        style="background:#059669"
-                                                                                                        :style="{width:t.progress+'%'}">
-                                                                                                    </div>
+                                                                                                <div class="progress-bar" style="width:80px">
+                                                                                                    <div class="progress-fill" style="background:#059669" :style="{width:t.progress+'%'}"></div>
+                                                                                                </div>
+                                                                                            </td>
+                                                                                            <td>
+                                                                                                <div class="action-btns">
+                                                                                                    <button class="btn-edit" @click="openTaskModal(t)" title="編輯">✏</button>
+                                                                                                    <button class="btn-del" @click="deleteTask(t.id)" title="刪除">🗑</button>
                                                                                                 </div>
                                                                                             </td>
                                                                                         </tr>
@@ -2734,6 +2776,7 @@
                                                                                         <div class="card-header">
                                                                                             <div class="card-title">
                                                                                                 簽核審批管理</div>
+                                                                                            <button class="btn btn-primary" @click="addApproval()">+ 新增</button>
                                                                                         </div>
                                                                                         <table class="data-table">
                                                                                             <thead>
@@ -2760,14 +2803,12 @@
                                                                                                             }}</span>
                                                                                                     </td>
                                                                                                     <td>
-                                                                                                        <div v-if="a.status=='pending' && isAdmin"
-                                                                                                            class="action-btns">
-                                                                                                            <button
-                                                                                                                class="btn btn-primary btn-sm"
-                                                                                                                @click="updateApprovalStatus(a, 'approved')">核准</button>
-                                                                                                            <button
-                                                                                                                class="btn btn-danger btn-sm"
-                                                                                                                @click="updateApprovalStatus(a, 'rejected')">駁回</button>
+                                                                                                        <div class="action-btns">
+                                                                                                            <button v-if="a.status=='pending' && isAdmin"
+                                                                                                                class="btn-approve" @click="updateApprovalStatus(a, 'approved')" title="核准">✔</button>
+                                                                                                            <button v-if="a.status=='pending' && isAdmin"
+                                                                                                                class="btn-reject" @click="updateApprovalStatus(a, 'rejected')" title="駁回">✘</button>
+                                                                                                            <button class="btn-del" @click="deleteApproval(a.id)" title="刪除">🗑</button>
                                                                                                         </div>
                                                                                                     </td>
                                                                                                 </tr>
@@ -2782,6 +2823,7 @@
                                                                                         <div class="card-header">
                                                                                             <div class="card-title">
                                                                                                 使用者管理</div>
+                                                                                            <button class="btn btn-primary" @click="openUserModal()">+ 新增</button>
                                                                                         </div>
                                                                                         <table class="data-table">
                                                                                             <thead>
@@ -2790,21 +2832,22 @@
                                                                                                     <th>姓名</th>
                                                                                                     <th>部門</th>
                                                                                                     <th>角色</th>
+                                                                                                    <th>狀態</th>
+                                                                                                    <th>操作</th>
                                                                                                 </tr>
                                                                                             </thead>
                                                                                             <tbody>
-                                                                                                <tr v-for="u in users"
-                                                                                                    :key="u.id">
-                                                                                                    <td>{{ u.username }}
-                                                                                                    </td>
-                                                                                                    <td>{{ u.name }}
-                                                                                                    </td>
-                                                                                                    <td>{{ u.dept }}
-                                                                                                    </td>
-                                                                                                    <td><span
-                                                                                                            :class="'badge badge-'+(u.role=='admin'?'danger':u.role=='manager'?'warning':'primary')">{{
-                                                                                                            u.role_name
-                                                                                                            }}</span>
+                                                                                                <tr v-for="u in users" :key="u.id">
+                                                                                                    <td>{{ u.username }}</td>
+                                                                                                    <td>{{ u.name }}</td>
+                                                                                                    <td>{{ u.dept }}</td>
+                                                                                                    <td><span :class="'badge badge-'+(u.role=='admin'?'danger':u.role=='manager'?'warning':'primary')">{{ u.role_name }}</span></td>
+                                                                                                    <td><span :class="'badge badge-'+(u.is_active?'success':'danger')">{{ u.is_active ? '啟用' : '停用' }}</span></td>
+                                                                                                    <td>
+                                                                                                        <div class="action-btns">
+                                                                                                            <button class="btn-edit" @click="openUserModal(u)" title="編輯">✏</button>
+                                                                                                            <button class="btn-del" @click="deleteUser(u.id)" title="刪除">🗑</button>
+                                                                                                        </div>
                                                                                                     </td>
                                                                                                 </tr>
                                                                                             </tbody>
@@ -2819,7 +2862,7 @@
                                                                                             <div class="card-title">
                                                                                                 權限設定</div><button
                                                                                                 class="btn btn-primary"
-                                                                                                @click="savePermissions">新增</button>
+                                                                                                @click="savePermissions">儲存</button>
                                                                                         </div>
                                                                                         <table class="data-table">
                                                                                             <thead>
@@ -2916,6 +2959,161 @@
                 </div>
             </div>
 
+            <!-- Task Edit Modal -->
+            <div v-if="showTaskModal" class="modal-overlay" @click.self="showTaskModal=false">
+                <div class="modal" style="width:520px;">
+                    <div class="modal-header">
+                        <span>編輯任務</span>
+                        <button class="modal-close" @click="showTaskModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group form-full">
+                                <label class="form-label">任務名稱</label>
+                                <input type="text" class="form-input" v-model="taskForm.title">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">負責人</label>
+                                <select class="form-input" v-model="taskForm.assignee_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">優先度</label>
+                                <select class="form-input" v-model="taskForm.priority">
+                                    <option value="high">高</option>
+                                    <option value="medium">中</option>
+                                    <option value="low">低</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">狀態</label>
+                                <select class="form-input" v-model="taskForm.status">
+                                    <option value="todo">待辦</option>
+                                    <option value="in_progress">進行中</option>
+                                    <option value="done">已完成</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">進度 (%)</label>
+                                <input type="number" class="form-input" v-model.number="taskForm.progress" min="0" max="100">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">開始日期</label>
+                                <input type="date" class="form-input" v-model="taskForm.start_date">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">結束日期</label>
+                                <input type="date" class="form-input" v-model="taskForm.end_date">
+                            </div>
+                            <div class="form-group form-full">
+                                <label class="form-label">描述</label>
+                                <textarea class="form-input" v-model="taskForm.description" rows="2" placeholder="任務說明..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showTaskModal=false">取消</button>
+                        <button class="btn btn-primary" @click="submitTaskModal">儲存</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sample Edit Modal -->
+            <div v-if="showSampleModal" class="modal-overlay" @click.self="showSampleModal=false">
+                <div class="modal" style="width:480px;">
+                    <div class="modal-header">
+                        <span>編輯樣品需求</span>
+                        <button class="modal-close" @click="showSampleModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">樣品名稱</label>
+                                <input type="text" class="form-input" v-model="sampleForm.name" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">數量</label>
+                                <input type="number" class="form-input" v-model.number="sampleForm.quantity" min="1">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">狀態</label>
+                                <select class="form-input" v-model="sampleForm.status">
+                                    <option value="pending">待處理</option>
+                                    <option value="in_progress">進行中</option>
+                                    <option value="completed">已完成</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">交付日期</label>
+                                <input type="date" class="form-input" v-model="sampleForm.delivery_date">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showSampleModal=false">取消</button>
+                        <button class="btn btn-primary" @click="submitSampleModal">儲存</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Edit/Add Modal -->
+            <div v-if="showUserModal" class="modal-overlay" @click.self="showUserModal=false">
+                <div class="modal" style="width:520px;">
+                    <div class="modal-header">
+                        <span>{{ userForm.id ? '編輯使用者' : '新增使用者' }}</span>
+                        <button class="modal-close" @click="showUserModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">帳號 <span style="color:#dc2626;">*</span></label>
+                                <input type="text" class="form-input" v-model="userForm.username" placeholder="帳號" :disabled="!!userForm.id">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">姓名 <span style="color:#dc2626;">*</span></label>
+                                <input type="text" class="form-input" v-model="userForm.full_name" placeholder="姓名">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-input" v-model="userForm.email" placeholder="email@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">部門</label>
+                                <input type="text" class="form-input" v-model="userForm.department" placeholder="部門">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">角色</label>
+                                <select class="form-input" v-model="userForm.role">
+                                    <option value="admin">Admin</option>
+                                    <option value="pm">PM</option>
+                                    <option value="pjm">PJM</option>
+                                    <option value="lead_engineer">Lead Engineer</option>
+                                    <option value="engineer">Engineer</option>
+                                    <option value="member">Member</option>
+                                </select>
+                            </div>
+                            <div class="form-group" v-if="!userForm.id">
+                                <label class="form-label">密碼 <span style="color:#dc2626;">*</span></label>
+                                <input type="password" class="form-input" v-model="userForm.password" placeholder="密碼">
+                            </div>
+                            <div class="form-group" v-if="userForm.id">
+                                <label class="form-label">狀態</label>
+                                <select class="form-input" v-model="userForm.is_active">
+                                    <option :value="true">啟用</option>
+                                    <option :value="false">停用</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showUserModal=false">取消</button>
+                        <button class="btn btn-primary" @click="submitUserModal" :disabled="!userForm.full_name || (!userForm.id && !userForm.username)">{{ userForm.id ? '儲存' : '建立' }}</button>
+                    </div>
+                </div>
+            </div>
+
             <div v-if="showPhaseModal" class="modal-overlay" @click.self="showPhaseModal=false">
                 <div class="modal">
                     <div class="modal-header">
@@ -3003,25 +3201,25 @@ const app = createApp({
         let _syncScrolling = false;
 
         const statusMap = {
-            pending: 'Pending',
-            approved: 'Approved',
-            rejected: 'Rejected',
-            in_progress: 'In Progress',
-            completed: 'Completed',
-            planning: 'Planning',
-            active: 'Active',
-            done: 'Done',
-            todo: 'To Do'
+            pending: '待處理',
+            approved: '已核准',
+            rejected: '已駁回',
+            in_progress: '進行中',
+            completed: '已完成',
+            planning: '規劃中',
+            active: '進行中',
+            done: '已完成',
+            todo: '待辦'
         };
 
         const roleMap = {
-            admin: 'Admin',
+            admin: '管理員',
             pm: 'PM',
             pjm: 'PJM',
-            lead_engineer: 'Lead Engineer',
-            engineer: 'Engineer',
-            member: 'Member',
-            manager: 'Manager'
+            lead_engineer: '主任工程師',
+            engineer: '工程師',
+            member: '成員',
+            manager: '主管'
         };
 
         const isAdmin = computed(() => currentUser.value.role === 'admin');
@@ -3475,11 +3673,11 @@ const app = createApp({
                     isLoggedIn.value = true;
                     await loadData();
                 } else {
-                    alert('Invalid username or password.');
+                    alert('帳號或密碼錯誤');
                 }
             } catch (error) {
                 console.error('Login error:', error);
-                alert('Login failed. Please check the server.');
+                alert('登入失敗，請檢查伺服器狀態');
             }
         };
 
@@ -3508,11 +3706,11 @@ const app = createApp({
 
         const chooseItem = (items, labelKey, title) => {
             if (!items || items.length === 0) {
-                alert(`${title} list is empty.`);
+                alert(`${title} 清單為空`);
                 return null;
             }
             const message = items.map((item, idx) => `${idx + 1}. ${item[labelKey]}`).join('\n');
-            const input = prompt(`${title}:\n${message}\nEnter number:`, '1');
+            const input = prompt(`${title}:\n${message}\n請輸入編號:`, '1');
             const index = parseInt(input || '', 10) - 1;
             if (Number.isNaN(index) || index < 0 || index >= items.length) return null;
             return items[index];
@@ -3551,12 +3749,12 @@ const app = createApp({
         };
 
         const deleteProduct = async (id) => {
-            if (!confirm('Delete this product?')) return;
+            if (!confirm('確定刪除此產品？')) return;
             const res = await apiRequest(`/products/${id}`, { method: 'DELETE' });
             if (res.ok) {
                 products.value = products.value.filter(p => p.id !== id);
             } else {
-                alert('Failed to delete product.');
+                alert('刪除失敗');
             }
         };
 
@@ -3574,14 +3772,14 @@ const app = createApp({
         };
 
         const addSample = async () => {
-            const name = prompt('Sample request name:');
+            const name = prompt('樣品名稱:');
             if (!name) return;
-            const product = chooseItem(products.value, 'name', 'Select product');
+            const product = chooseItem(products.value, 'name', '選擇產品');
             if (!product) return;
-            const quantity = parseInt(prompt('Quantity:', '1') || '1', 10) || 1;
-            const deliveryDate = prompt('Delivery date (YYYY-MM-DD, optional):', '') || null;
+            const quantity = parseInt(prompt('數量:', '1') || '1', 10) || 1;
+            const deliveryDate = prompt('交付日期 (YYYY-MM-DD, 可留空):', '') || null;
 
-            const requester = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', 'Select requester');
+            const requester = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', '選擇申請人');
             if (!requester) return;
 
             const payload = {
@@ -3601,16 +3799,16 @@ const app = createApp({
             if (res.ok) {
                 await loadData();
             } else {
-                alert('Failed to create sample request.');
+                alert('建立樣品需求失敗');
             }
         };
 
         const addProject = async () => {
-            const name = prompt('Project name:');
+            const name = prompt('專案名稱:');
             if (!name) return;
-            const product = chooseItem(products.value, 'name', 'Select product');
+            const product = chooseItem(products.value, 'name', '選擇產品');
             if (!product) return;
-            const owner = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', 'Select owner');
+            const owner = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', '選擇負責人');
             if (!owner) return;
 
             const payload = {
@@ -3629,16 +3827,16 @@ const app = createApp({
             if (res.ok) {
                 await loadData();
             } else {
-                alert('Failed to create project.');
+                alert('建立專案失敗');
             }
         };
 
         const addTask = async () => {
-            const title = prompt('Task title:');
+            const title = prompt('任務名稱:');
             if (!title) return;
-            const project = chooseItem(projects.value, 'name', 'Select project');
+            const project = chooseItem(projects.value, 'name', '選擇專案');
             if (!project) return;
-            const assignee = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', 'Select assignee');
+            const assignee = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', '選擇負責人');
             if (!assignee) return;
 
             const payload = {
@@ -3659,7 +3857,7 @@ const app = createApp({
             if (res.ok) {
                 await loadData();
             } else {
-                alert('Failed to create task.');
+                alert('建立任務失敗');
             }
         };
 
@@ -3672,7 +3870,7 @@ const app = createApp({
             if (res.ok) {
                 approval.status = status;
             } else {
-                alert('Failed to update approval.');
+                alert('更新審批狀態失敗');
             }
         };
 
@@ -4199,7 +4397,7 @@ const app = createApp({
                         body: JSON.stringify(phaseData)
                     });
                     if (!res.ok) {
-                        alert('Failed to save phase update.');
+                        alert('儲存階段更新失敗');
                     }
                 } catch (e) {
                     console.error('Save phase error:', e);
@@ -4584,11 +4782,188 @@ const app = createApp({
                     success = false;
                 }
             }
-            if (success) alert('Permissions saved.');
-            else alert('Some permissions failed to save.');
+            if (success) alert('權限已儲存');
+            else alert('部分權限儲存失敗');
         };
 
         const saveData = () => { };
+
+        const updateSampleStatus = async (sample) => {
+            const res = await apiRequest(`/samples/${sample.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: sample.status })
+            });
+            if (!res.ok) {
+                alert('更新失敗');
+                await loadData();
+            }
+        };
+
+        // ========== CRUD Functions ==========
+
+        const showUserModal = ref(false);
+        const userForm = ref({ id: null, username: '', full_name: '', email: '', department: '', role: 'engineer', password: '', is_active: true });
+
+        const openUserModal = (user) => {
+            if (user) {
+                userForm.value = { id: user.id, username: user.username, full_name: user.name, email: user.email || '', department: user.dept || '', role: user.role || 'engineer', password: '', is_active: user.is_active !== false };
+            } else {
+                userForm.value = { id: null, username: '', full_name: '', email: '', department: '', role: 'engineer', password: '', is_active: true };
+            }
+            showUserModal.value = true;
+        };
+
+        const submitUserModal = async () => {
+            const f = userForm.value;
+            if (f.id) {
+                const res = await apiRequest(`/users/${f.id}/role`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ full_name: f.full_name, email: f.email, department: f.department, role: f.role, is_active: f.is_active })
+                });
+                if (res.ok) { showUserModal.value = false; await loadData(); }
+                else alert('保存失敗');
+            } else {
+                if (!f.username || !f.password) { alert('帳號和密碼為必填'); return; }
+                const res = await apiRequest('/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: f.username, full_name: f.full_name, email: f.email, department: f.department, role: f.role, password: f.password })
+                });
+                if (res.ok) { showUserModal.value = false; await loadData(); }
+                else { const err = await res.json().catch(() => ({})); alert(err.detail || '建立失敗'); }
+            }
+        };
+
+        const updateTaskStatus = async (task) => {
+            const res = await apiRequest(`/tasks/${task.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: task.status })
+            });
+            if (!res.ok) { alert('更新失敗'); await loadData(); }
+        };
+
+        const deleteTask = async (id) => {
+            if (!confirm('確定刪除此任務？')) return;
+            const res = await apiRequest(`/tasks/${id}`, { method: 'DELETE' });
+            if (res.ok) { tasks.value = tasks.value.filter(t => t.id !== id); }
+            else alert('刪除失敗');
+        };
+
+        const updateProjectStatus = async (project) => {
+            const res = await apiRequest(`/projects/${project.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: project.status })
+            });
+            if (!res.ok) { alert('更新失敗'); await loadData(); }
+        };
+
+        const deleteProject = async (id) => {
+            if (!confirm('確定刪除此專案？')) return;
+            const res = await apiRequest(`/projects/${id}`, { method: 'DELETE' });
+            if (res.ok) { projects.value = projects.value.filter(p => p.id !== id); }
+            else alert('刪除失敗');
+        };
+
+        const deleteSample = async (id) => {
+            if (!confirm('確定刪除此樣品需求？')) return;
+            const res = await apiRequest(`/samples/${id}`, { method: 'DELETE' });
+            if (res.ok) { sampleRequests.value = sampleRequests.value.filter(s => s.id !== id); }
+            else alert('刪除失敗');
+        };
+
+        const addApproval = async () => {
+            const title = prompt('簽核標題');
+            if (!title) return;
+            const res = await apiRequest('/approvals', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, type: '一般', description: '', amount: 0, applicant_id: currentUser.value?.id })
+            });
+            if (res.ok) await loadData();
+            else alert('新增失敗');
+        };
+
+        const deleteApproval = async (id) => {
+            if (!confirm('確定刪除此簽核？')) return;
+            const res = await apiRequest(`/approvals/${id}`, { method: 'DELETE' });
+            if (res.ok) { approvals.value = approvals.value.filter(a => a.id !== id); }
+            else alert('刪除失敗');
+        };
+
+        const deleteUser = async (id) => {
+            if (id === currentUser.value?.id) { alert('無法刪除當前登入的使用者'); return; }
+            if (!confirm('確定刪除此使用者？')) return;
+            const res = await apiRequest(`/users/${id}/role`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ is_active: false })
+            });
+            if (res.ok) await loadData();
+            else alert('刪除失敗');
+        };
+
+        // Task Edit Modal
+        const showTaskModal = ref(false);
+        const taskForm = ref({});
+
+        const openTaskModal = (task) => {
+            taskForm.value = {
+                id: task.id,
+                title: task.title,
+                description: task.description || '',
+                assignee_id: task.assignee_id || null,
+                priority: task.priority || 'medium',
+                status: task.status || 'todo',
+                progress: task.progress || 0,
+                start_date: task.start_date ? task.start_date.substring(0, 10) : '',
+                end_date: task.end_date ? task.end_date.substring(0, 10) : ''
+            };
+            showTaskModal.value = true;
+        };
+
+        const submitTaskModal = async () => {
+            const f = taskForm.value;
+            const body = { title: f.title, description: f.description, assignee_id: f.assignee_id, priority: f.priority, status: f.status, progress: f.progress };
+            if (f.start_date) body.start_date = f.start_date + 'T00:00:00';
+            if (f.end_date) body.end_date = f.end_date + 'T00:00:00';
+            const res = await apiRequest(`/tasks/${f.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            if (res.ok) { showTaskModal.value = false; await loadData(); }
+            else alert('儲存失敗');
+        };
+
+        // Sample Edit Modal
+        const showSampleModal = ref(false);
+        const sampleForm = ref({});
+
+        const openSampleModal = (sample) => {
+            sampleForm.value = {
+                id: sample.id,
+                name: sample.name,
+                quantity: sample.quantity || 1,
+                status: sample.status || 'pending',
+                delivery_date: sample.delivery_date ? sample.delivery_date.substring(0, 10) : ''
+            };
+            showSampleModal.value = true;
+        };
+
+        const submitSampleModal = async () => {
+            const f = sampleForm.value;
+            const res = await apiRequest(`/samples/${f.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: f.status })
+            });
+            if (res.ok) { showSampleModal.value = false; await loadData(); }
+            else alert('儲存失敗');
+        };
 
         // ========== Dashboard Chart Computed Properties ==========
 
@@ -4889,8 +5264,14 @@ const app = createApp({
             addNpiPhase, deleteNpiPhase,
             // Product editing functions
             startEditProduct, saveEditProduct,
-            savePermissions, saveData, addProduct, submitAddProduct, showProductAddModal, productAddForm, deleteProduct, updateProductRole, addSample, addProject, addTask,
-            updateApprovalStatus
+            savePermissions, saveData, updateSampleStatus, addProduct, submitAddProduct, showProductAddModal, productAddForm, deleteProduct, updateProductRole, addSample, addProject, addTask,
+            updateApprovalStatus,
+            // CRUD functions
+            showUserModal, userForm, openUserModal, submitUserModal,
+            showTaskModal, taskForm, openTaskModal, submitTaskModal,
+            showSampleModal, sampleForm, openSampleModal, submitSampleModal,
+            updateTaskStatus, deleteTask, updateProjectStatus, deleteProject,
+            deleteSample, addApproval, deleteApproval, deleteUser
         };
     }
 });
