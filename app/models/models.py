@@ -140,6 +140,7 @@ class Task(Base):
     due_date = Column(DateTime)
     start_date = Column(DateTime)
     end_date = Column(DateTime)
+    predecessor_id = Column(Integer, ForeignKey("tasks.id"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -147,6 +148,7 @@ class Task(Base):
     product = relationship("Product", back_populates="tasks")
     phase = relationship("ProductPhaseRecord", back_populates="tasks")
     assignee_user = relationship("User", back_populates="tasks")
+    predecessor = relationship("Task", remote_side=[id], foreign_keys=[predecessor_id])
 
 class SampleRequest(Base):
     __tablename__ = "sample_requests"

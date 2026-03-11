@@ -895,7 +895,7 @@
             .gt-col-pct { width: 48px; min-width: 48px; }
             .gt-col-start { width: 88px; min-width: 88px; }
             .gt-col-end { width: 88px; min-width: 88px; }
-            .gt-col-pred { width: 40px; min-width: 40px; }
+            .gt-col-pred { width: 70px; min-width: 70px; }
             .gt-col-res { width: 64px; min-width: 64px; border-right: none !important; }
 
             .gantter-table-body {
@@ -929,7 +929,7 @@
             .gt-phase-row:hover { background: #e2e8f0; }
             .gt-phase-row .gt-col { font-weight: 600; }
 
-            .gt-task-row .gt-col-name { padding-left: 24px !important; }
+            .gt-task-row .gt-col-name { padding-left: 24px !important; display: flex; align-items: center; gap: 2px; }
 
             .gt-toggle { cursor: pointer; margin-right: 4px; font-size: 10px; user-select: none; }
             .gt-phase-icon { font-size: 13px; margin-right: 2px; }
@@ -957,6 +957,45 @@
             }
             .gt-pct-input:hover { border-color: #cbd5e1; background: white; }
             .gt-pct-input:focus { border-color: #3b82f6; outline: none; background: white; }
+
+            .gt-name-input {
+                width: calc(100% - 22px);
+                padding: 1px 4px;
+                border: 1px solid transparent;
+                border-radius: 3px;
+                font-size: 11px;
+                background: transparent;
+                text-align: left;
+            }
+            .gt-name-input:hover { border-color: #cbd5e1; background: white; }
+            .gt-name-input:focus { border-color: #3b82f6; outline: none; background: white; }
+
+            .gt-del-btn {
+                display: none;
+                padding: 0 3px;
+                border: none;
+                background: transparent;
+                color: #ef4444;
+                cursor: pointer;
+                font-size: 10px;
+                line-height: 16px;
+                border-radius: 3px;
+                flex-shrink: 0;
+            }
+            .gt-del-btn:hover { background: #fee2e2; }
+            .gt-task-row:hover .gt-del-btn { display: inline-block; }
+
+            .gt-res-select {
+                width: 100%;
+                padding: 1px 2px;
+                border: 1px solid transparent;
+                border-radius: 3px;
+                font-size: 11px;
+                background: transparent;
+                cursor: pointer;
+            }
+            .gt-res-select:hover { border-color: #cbd5e1; background: white; }
+            .gt-res-select:focus { border-color: #3b82f6; outline: none; background: white; }
 
             /* Timeline header */
             .gt-month-row {
@@ -1029,6 +1068,23 @@
                 filter: brightness(1.1);
                 box-shadow: 0 2px 8px rgba(0,0,0,0.2);
             }
+            .gt-bar-handle {
+                position: absolute;
+                top: 0;
+                width: 6px;
+                height: 100%;
+                cursor: ew-resize;
+                z-index: 6;
+                background: transparent;
+                transition: background 0.15s;
+            }
+            .gt-bar-handle:hover, .gt-bar-handle.active {
+                background: rgba(255,255,255,0.4);
+            }
+            .gt-bar-handle-left { left: 0; border-radius: 3px 0 0 3px; }
+            .gt-bar-handle-right { right: 0; border-radius: 0 3px 3px 0; }
+            .gt-bar-task { cursor: grab; }
+            .gt-bar-task.dragging { cursor: grabbing; opacity: 0.85; box-shadow: 0 4px 16px rgba(0,0,0,0.3); z-index: 20; }
             .gt-bar-summary {
                 height: 10px;
                 top: 11px;
@@ -1117,6 +1173,25 @@
                 pointer-events: none;
                 z-index: 8;
             }
+            .gt-dep-path {
+                fill: none;
+                stroke: #ef4444;
+                stroke-width: 1.5;
+            }
+            .gt-dep-arrow {
+                fill: #ef4444;
+            }
+            .gt-pred-select {
+                width: 100%;
+                padding: 1px 2px;
+                border: 1px solid transparent;
+                border-radius: 3px;
+                font-size: 11px;
+                background: transparent;
+                cursor: pointer;
+            }
+            .gt-pred-select:hover { border-color: #cbd5e1; background: white; }
+            .gt-pred-select:focus { border-color: #3b82f6; outline: none; background: white; }
 
             /* Add task row */
             .gt-add-row {
@@ -1727,7 +1802,7 @@
                                                                 <div v-else class="card">
                                                                     <!-- Header -->
                                                                     <div
-                                                                        style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #e5e7eb;">
+                                                                        style="display:flex;justify-content:flex-start;align-items:center;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #e5e7eb;gap:16px;flex-wrap:wrap;">
                                                                         <div
                                                                             style="display:flex;align-items:center;gap:12px;">
                                                                             <button class="btn btn-secondary"
@@ -1834,9 +1909,12 @@
                                                                                         <div class="gt-col gt-col-res"></div>
                                                                                     </div>
                                                                                     <!-- Task Row -->
-                                                                                    <div v-else class="gt-row gt-task-row">
+                                                                                    <div v-else-if="!row.isAddRow" class="gt-row gt-task-row">
                                                                                         <div class="gt-col gt-col-num">{{ idx + 1 }}</div>
-                                                                                        <div class="gt-col gt-col-name" :title="row.name">{{ row.name }}</div>
+                                                                                        <div class="gt-col gt-col-name" :title="row.name">
+                                                                                            <input class="gt-name-input" :value="row.name" @change="updateGanttTaskField(row, 'title', $event.target.value)" @keyup.enter="$event.target.blur()">
+                                                                                            <button class="gt-del-btn" @click="deleteGanttTask(row)" title="刪除任務">✕</button>
+                                                                                        </div>
                                                                                         <div class="gt-col gt-col-dur">{{ row.duration || '-' }}</div>
                                                                                         <div class="gt-col gt-col-pct">
                                                                                             <input type="number" class="gt-pct-input" :value="row.progress" min="0" max="100"
@@ -1850,11 +1928,21 @@
                                                                                             <input type="date" class="gt-date-input" :value="row.endDate"
                                                                                                 @change="updateGanttTaskField(row, 'end_date', $event.target.value)">
                                                                                         </div>
-                                                                                        <div class="gt-col gt-col-pred">{{ row.predecessor || '' }}</div>
-                                                                                        <div class="gt-col gt-col-res" :title="row.resource">{{ row.resource || '-' }}</div>
+                                                                                        <div class="gt-col gt-col-pred">
+                                                                                            <select class="gt-pred-select" :value="row.predecessorId || ''" @change="updateGanttTaskField(row, 'predecessor_id', $event.target.value ? parseInt($event.target.value) : null)">
+                                                                                                <option value="">-</option>
+                                                                                                <option v-for="t in getPredCandidates(row)" :key="t.taskId" :value="t.taskId">{{ t.name }}</option>
+                                                                                            </select>
+                                                                                        </div>
+                                                                                        <div class="gt-col gt-col-res">
+                                                                                            <select class="gt-res-select" :value="row.assigneeId || ''" @change="updateGanttTaskField(row, 'assignee_id', $event.target.value ? parseInt($event.target.value) : null)">
+                                                                                                <option value="">-</option>
+                                                                                                <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                                                                            </select>
+                                                                                        </div>
                                                                                     </div>
                                                                                     <!-- Add Task Row (shown after last task of a phase when expanded) -->
-                                                                                    <div v-if="row.isAddRow" class="gt-add-row">
+                                                                                    <div v-else class="gt-add-row">
                                                                                         <div class="gt-col gt-col-num" style="color:#ccc;">+</div>
                                                                                         <div class="gt-col gt-col-name" style="padding-left:24px;">
                                                                                             <input class="gt-add-input" placeholder="新增任務..." v-model="ganttNewTask[row.phaseId]" @keyup.enter="addGanttTask(row.phaseId)">
@@ -1917,16 +2005,26 @@
                                                                                                 class="gt-bar gt-bar-task"
                                                                                                 :class="[
                                                                                                     'status-' + row.status,
-                                                                                                    {overdue: row.isOverdue}
+                                                                                                    {overdue: row.isOverdue, dragging: ganttDrag.active && ganttDrag.taskId === row.taskId}
                                                                                                 ]"
                                                                                                 :style="getGanttBarPos(row)"
-                                                                                                :title="row.name + ' (' + row.progress + '%)'">
+                                                                                                :title="row.name + ' (' + row.progress + '%)\n' + row.startDate + ' ~ ' + row.endDate"
+                                                                                                @mousedown.prevent="startBarDrag($event, row, 'move')">
+                                                                                                <div class="gt-bar-handle gt-bar-handle-left" @mousedown.stop.prevent="startBarDrag($event, row, 'left')"></div>
                                                                                                 <div class="gt-bar-progress" :style="{width: row.progress + '%'}"></div>
                                                                                                 <span class="gt-bar-label">{{ row.name }}</span>
+                                                                                                <div class="gt-bar-handle gt-bar-handle-right" @mousedown.stop.prevent="startBarDrag($event, row, 'right')"></div>
                                                                                             </div>
                                                                                         </div>
                                                                                         <div class="gt-bar-row" v-if="row.isAddRow"></div>
                                                                                     </template>
+                                                                                    <!-- Dependency arrows SVG -->
+                                                                                    <svg class="gt-dep-svg" :style="{width: ganttTotalWidth + 'px', height: (ganttRows.length * 32) + 'px'}">
+                                                                                        <defs><marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" class="gt-dep-arrow"/></marker></defs>
+                                                                                        <template v-for="dep in ganttDependencies" :key="dep.key">
+                                                                                            <path :d="dep.path" class="gt-dep-path" marker-end="url(#arrowhead)"/>
+                                                                                        </template>
+                                                                                    </svg>
                                                                                 </div>
                                                                             </div>
                                                                         </div>
@@ -2615,6 +2713,8 @@ const app = createApp({
         const ganttTableBody = ref(null);
         const ganttTimelineBody = ref(null);
         const ganttTimelineHeader = ref(null);
+        const ganttDrag = ref({ active: false, type: null, taskId: null, row: null, startX: 0, origStart: '', origEnd: '' });
+        const ganttDragPreview = ref({}); // { taskId: { startDate, endDate } }
         let _syncScrolling = false;
 
         const statusMap = {
@@ -3465,6 +3565,8 @@ const app = createApp({
                             duration: tDuration ? tDuration + '天' : '',
                             progress: t.progress || 0,
                             resource: t.assignee_name || '',
+                            assigneeId: t.assignee_id || null,
+                            predecessorId: t.predecessor_id || null,
                             predecessor: '',
                             status: t.status,
                             isOverdue: isOverdue
@@ -3483,13 +3585,21 @@ const app = createApp({
         });
 
         const getGanttBarPos = (row) => {
-            if (!row.startDate || !row.endDate) return { display: 'none' };
+            // Use drag preview overrides if available
+            let sDate = row.startDate;
+            let eDate = row.endDate;
+            if (row.taskId && ganttDragPreview.value[row.taskId]) {
+                const p = ganttDragPreview.value[row.taskId];
+                if (p.startDate) sDate = p.startDate;
+                if (p.endDate) eDate = p.endDate;
+            }
+            if (!sDate || !eDate) return { display: 'none' };
             const { start } = ganttDateRange.value;
             const startD = new Date(start);
             startD.setHours(0, 0, 0, 0);
-            const barStart = new Date(row.startDate);
+            const barStart = new Date(sDate);
             barStart.setHours(0, 0, 0, 0);
-            const barEnd = new Date(row.endDate);
+            const barEnd = new Date(eDate);
             barEnd.setHours(0, 0, 0, 0);
             const dw = ganttDayWidth.value;
             const left = Math.floor((barStart - startD) / 86400000) * dw;
@@ -3548,6 +3658,142 @@ const app = createApp({
                     if (phase) await loadPhaseTasks(phase);
                 }
             } catch (e) { console.error('Add gantt task error:', e); }
+        };
+
+        const deleteGanttTask = async (row) => {
+            if (!confirm('確定刪除此任務？')) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/tasks/${row.taskId}`, {
+                    method: 'DELETE'
+                });
+                if (res.ok) {
+                    const phase = selectedProject.value.phases_detail.find(p => p.id === row.phaseId);
+                    if (phase) await loadPhaseTasks(phase);
+                }
+            } catch (e) { console.error('Delete gantt task error:', e); }
+        };
+
+        // --- Bar drag to resize/move ---
+        const startBarDrag = (e, row, type) => {
+            if (row.isPhase) return;
+            ganttDrag.value = {
+                active: true,
+                type, // 'left', 'right', 'move'
+                taskId: row.taskId,
+                row,
+                startX: e.clientX,
+                origStart: row.startDate,
+                origEnd: row.endDate
+            };
+            document.addEventListener('mousemove', onBarDrag);
+            document.addEventListener('mouseup', endBarDrag);
+        };
+
+        const onBarDrag = (e) => {
+            const drag = ganttDrag.value;
+            if (!drag.active) return;
+            const dw = ganttDayWidth.value;
+            const dx = e.clientX - drag.startX;
+            const dayDelta = Math.round(dx / dw);
+
+            const origS = new Date(drag.origStart);
+            const origE = new Date(drag.origEnd);
+
+            if (drag.type === 'left') {
+                const newS = new Date(origS);
+                newS.setDate(newS.getDate() + dayDelta);
+                if (newS <= origE) {
+                    ganttDragPreview.value = { [drag.taskId]: { startDate: newS.toISOString().slice(0, 10), endDate: drag.origEnd } };
+                }
+            } else if (drag.type === 'right') {
+                const newE = new Date(origE);
+                newE.setDate(newE.getDate() + dayDelta);
+                if (newE >= origS) {
+                    ganttDragPreview.value = { [drag.taskId]: { startDate: drag.origStart, endDate: newE.toISOString().slice(0, 10) } };
+                }
+            } else { // move
+                const newS = new Date(origS);
+                newS.setDate(newS.getDate() + dayDelta);
+                const newE = new Date(origE);
+                newE.setDate(newE.getDate() + dayDelta);
+                ganttDragPreview.value = { [drag.taskId]: { startDate: newS.toISOString().slice(0, 10), endDate: newE.toISOString().slice(0, 10) } };
+            }
+        };
+
+        const endBarDrag = async (e) => {
+            document.removeEventListener('mousemove', onBarDrag);
+            document.removeEventListener('mouseup', endBarDrag);
+            const drag = ganttDrag.value;
+            if (!drag.active) { ganttDragPreview.value = {}; return; }
+
+            const preview = ganttDragPreview.value[drag.taskId];
+            ganttDrag.value = { active: false, type: null, taskId: null, row: null, startX: 0, origStart: '', origEnd: '' };
+            ganttDragPreview.value = {};
+
+            if (!preview) return;
+            const changed = preview.startDate !== drag.origStart || preview.endDate !== drag.origEnd;
+            if (!changed) return;
+
+            // Save both dates
+            try {
+                const body = {};
+                if (preview.startDate !== drag.origStart) body.start_date = preview.startDate;
+                if (preview.endDate !== drag.origEnd) body.end_date = preview.endDate;
+                const res = await apiRequest(`/products/${selectedProject.value.id}/tasks/${drag.taskId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                if (res.ok) {
+                    // Reload all phases that might be affected by cascading
+                    for (const phase of selectedProject.value.phases_detail) {
+                        await loadPhaseTasks(phase);
+                    }
+                }
+            } catch (e) { console.error('Drag update error:', e); }
+        };
+
+        // --- Dependency arrows ---
+        const ganttDependencies = computed(() => {
+            const deps = [];
+            const rows = ganttRows.value;
+            const { start } = ganttDateRange.value;
+            const dw = ganttDayWidth.value;
+            const startD = new Date(start);
+            startD.setHours(0, 0, 0, 0);
+            const rowH = 32;
+
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (row.isPhase || row.isAddRow || !row.predecessorId) continue;
+                // Find predecessor row
+                const predIdx = rows.findIndex(r => r.taskId === row.predecessorId);
+                if (predIdx < 0) continue;
+                const pred = rows[predIdx];
+                if (!pred.endDate || !row.startDate) continue;
+
+                const predEnd = new Date(pred.endDate);
+                predEnd.setHours(0, 0, 0, 0);
+                const succStart = new Date(row.startDate);
+                succStart.setHours(0, 0, 0, 0);
+
+                const x1 = (Math.floor((predEnd - startD) / 86400000) + 1) * dw;
+                const y1 = predIdx * rowH + rowH / 2;
+                const x2 = Math.floor((succStart - startD) / 86400000) * dw;
+                const y2 = i * rowH + rowH / 2;
+
+                // Draw an L-shaped path: go right from pred end, then down, then right to successor start
+                const midX = x1 + 10;
+                const path = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+
+                deps.push({ key: `dep-${pred.taskId}-${row.taskId}`, path });
+            }
+            return deps;
+        });
+
+        // --- Predecessor candidates (same phase, not self) ---
+        const getPredCandidates = (row) => {
+            return ganttRows.value.filter(r => !r.isPhase && !r.isAddRow && r.phaseId === row.phaseId && r.taskId !== row.taskId);
         };
 
         const syncGanttScroll = (source) => {
@@ -4258,7 +4504,8 @@ const app = createApp({
             ganttRows, ganttDayWidth, ganttTotalWidth, ganttMonthHeaders, ganttSubHeaders,
             ganttGridCols, ganttTodayPosition, ganttDateRange,
             getGanttBarPos, toggleGanttCollapse, updatePhaseDate, updateGanttTaskField,
-            addGanttTask, syncGanttScroll, onGanttScroll, loadAllGanttData,
+            addGanttTask, deleteGanttTask, syncGanttScroll, onGanttScroll, loadAllGanttData,
+            ganttDrag, ganttDragPreview, startBarDrag, ganttDependencies, getPredCandidates,
             handleLogin, logout, goDashboard, clearProjectSelect,
             selectProject, viewProjectGantt, viewProjectGanttByName,
             editPhase, savePhaseEdit, savePhaseInline, viewUserTasks, getUserByName, isDateInRange, isDateInMonth,

@@ -229,6 +229,7 @@ def _task_to_dict(t):
         "phase_id": t.phase_id, "product_id": t.product_id,
         "start_date": t.start_date.isoformat() if t.start_date else None,
         "end_date": t.end_date.isoformat() if t.end_date else None,
+        "predecessor_id": t.predecessor_id,
         "created_at": t.created_at
     }
 
@@ -267,15 +268,27 @@ def create_phase_task(product_id: int, phase_id: int, task_data: dict, db: Sessi
 
 @router.put("/products/{product_id}/tasks/{task_id}")
 def update_phase_task(product_id: int, task_id: int, task_update: dict, db: Session = Depends(get_db)):
-    from datetime import datetime as dt
+    from datetime import datetime as dt, timedelta
     task = db.query(models.Task).filter(models.Task.id == task_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
+    old_end = task.end_date
     for key, value in task_update.items():
-        if hasattr(task, key) and value is not None:
+        if hasattr(task, key):
             if key in ("start_date", "end_date") and isinstance(value, str):
                 value = dt.fromisoformat(value.replace("Z", "+00:00"))
             setattr(task, key, value)
+    # Cascade: if end_date changed, shift successor tasks
+    if task.end_date and task.end_date != old_end:
+        successors = db.query(models.Task).filter(models.Task.predecessor_id == task_id).all()
+        for s in successors:
+            new_start = task.end_date + timedelta(days=1)
+            if s.start_date and s.end_date:
+                duration = (s.end_date - s.start_date).days
+                s.start_date = new_start
+                s.end_date = new_start + timedelta(days=duration)
+            else:
+                s.start_date = new_start
     db.commit()
     db.refresh(task)
     return _task_to_dict(task)
