@@ -1,4 +1,4 @@
-﻿from pydantic import BaseModel
+﻿from pydantic import BaseModel, field_validator, EmailStr
 from datetime import datetime
 from typing import Optional, List, Any
 
@@ -9,8 +9,34 @@ class UserBase(BaseModel):
     department: Optional[str] = None
     role: str = "member"
 
+    @field_validator('username')
+    @classmethod
+    def username_valid(cls, v):
+        v = v.strip()
+        if len(v) < 2 or len(v) > 50:
+            raise ValueError('帳號長度需為 2-50 字元')
+        return v
+
+    @field_validator('full_name')
+    @classmethod
+    def full_name_valid(cls, v):
+        v = v.strip()
+        if len(v) < 1 or len(v) > 100:
+            raise ValueError('姓名長度需為 1-100 字元')
+        return v
+
 class UserCreate(UserBase):
+    email: Optional[EmailStr] = None
     password: str
+
+    @field_validator('password')
+    @classmethod
+    def password_strength(cls, v):
+        if len(v) < 6:
+            raise ValueError('密碼長度至少 6 個字元')
+        if len(v) > 128:
+            raise ValueError('密碼長度不得超過 128 字元')
+        return v
 
 class UserUpdate(BaseModel):
     email: Optional[str] = None
@@ -38,6 +64,7 @@ class LoginRequest(BaseModel):
 
 class Token(BaseModel):
     access_token: str
+    refresh_token: Optional[str] = None
     token_type: str
     user: UserResponse
 
@@ -58,6 +85,14 @@ class ProductBase(BaseModel):
     name: str
     type: Optional[str] = None
     description: Optional[str] = None
+
+    @field_validator('name')
+    @classmethod
+    def name_not_empty(cls, v):
+        v = v.strip()
+        if len(v) < 1 or len(v) > 200:
+            raise ValueError('產品名稱長度需為 1-200 字元')
+        return v
 
 class ProductCreate(ProductBase):
     pm_id: Optional[int] = None
@@ -119,6 +154,14 @@ class ProjectBase(BaseModel):
     phase_id: Optional[int] = None
     owner_id: Optional[int] = None
 
+    @field_validator('name')
+    @classmethod
+    def name_not_empty(cls, v):
+        v = v.strip()
+        if len(v) < 1 or len(v) > 200:
+            raise ValueError('專案名稱長度需為 1-200 字元')
+        return v
+
 class ProjectCreate(ProjectBase):
     pass
 
@@ -148,6 +191,14 @@ class TaskBase(BaseModel):
     phase_id: Optional[int] = None
     assignee_id: Optional[int] = None
     priority: str = "medium"
+
+    @field_validator('title')
+    @classmethod
+    def title_not_empty(cls, v):
+        v = v.strip()
+        if len(v) < 1 or len(v) > 200:
+            raise ValueError('任務標題長度需為 1-200 字元')
+        return v
 
 class TaskCreate(TaskBase):
     start_date: Optional[datetime] = None
@@ -184,6 +235,21 @@ class SampleRequestBase(BaseModel):
     specifications: Optional[str] = None
     delivery_date: Optional[datetime] = None
 
+    @field_validator('name')
+    @classmethod
+    def name_not_empty(cls, v):
+        v = v.strip()
+        if len(v) < 1 or len(v) > 200:
+            raise ValueError('樣品名稱長度需為 1-200 字元')
+        return v
+
+    @field_validator('quantity')
+    @classmethod
+    def quantity_positive(cls, v):
+        if v < 1 or v > 999999:
+            raise ValueError('數量需為 1-999999')
+        return v
+
 class SampleRequestCreate(SampleRequestBase):
     requester_id: int
 
@@ -207,16 +273,35 @@ class ApprovalBase(BaseModel):
     description: Optional[str] = None
     amount: float = 0
 
+    @field_validator('title')
+    @classmethod
+    def title_not_empty(cls, v):
+        v = v.strip()
+        if len(v) < 1 or len(v) > 200:
+            raise ValueError('簽核標題長度需為 1-200 字元')
+        return v
+
+    @field_validator('amount')
+    @classmethod
+    def amount_non_negative(cls, v):
+        if v < 0:
+            raise ValueError('金額不可為負數')
+        return v
+
 class ApprovalCreate(ApprovalBase):
     applicant_id: int
 
 class ApprovalUpdate(BaseModel):
     status: Optional[str] = None
     notes: Optional[str] = None
+    approver_id: Optional[int] = None
 
 class ApprovalResponse(ApprovalBase):
     id: int
     applicant_id: int
+    approver_id: Optional[int] = None
+    approved_at: Optional[datetime] = None
+    approver_name: Optional[str] = None
     status: str
     notes: Optional[str] = None
     created_at: Optional[datetime] = None
@@ -266,6 +351,39 @@ class DashboardStats(BaseModel):
     pending_approvals: int
     completed_tasks: int
     delayed_products: int
+    total_tasks: int = 0
+    overdue_tasks: int = 0
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator('new_password')
+    @classmethod
+    def new_password_strength(cls, v):
+        if len(v) < 6:
+            raise ValueError('新密碼長度至少 6 個字元')
+        if len(v) > 128:
+            raise ValueError('新密碼長度不得超過 128 字元')
+        return v
+
+class ProfileUpdate(BaseModel):
+    email: Optional[str] = None
+    full_name: Optional[str] = None
+    department: Optional[str] = None
+
+class ActivityLogResponse(BaseModel):
+    id: int
+    user_id: Optional[int] = None
+    username: Optional[str] = None
+    action: str
+    entity_type: str
+    entity_id: Optional[int] = None
+    details: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
 
 class ProductPhaseCreate(BaseModel):
     product_id: int

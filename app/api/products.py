@@ -1,10 +1,12 @@
-﻿from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
-from typing import List
+﻿from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy import func
+from typing import List, Optional
 
 from app.core.database import get_db
 from app.models import models
 from app.schemas import schemas
+from app.api.auth import get_current_user, _log_activity
 
 router = APIRouter()
 
@@ -16,10 +18,10 @@ def _phase_sort_key(phase_name: str) -> int:
     except ValueError:
         return 999
 
-def _build_product_response(p, db: Session) -> dict:
+def _build_product_response(p, db: Session = None) -> dict:
+    """Build product response. Expects p to have phases, tasks, pm_user, pjm_user, rd_user eagerly loaded."""
     from datetime import date as _date
-    phases = db.query(models.ProductPhaseRecord).filter(models.ProductPhaseRecord.product_id == p.id).all()
-    phases = sorted(phases, key=lambda ph: _phase_sort_key(ph.phase))
+    phases = sorted(p.phases, key=lambda ph: _phase_sort_key(ph.phase))
     phases_list = [ph.phase for ph in phases]
     phases_detail = []
     for ph in phases:
@@ -39,8 +41,8 @@ def _build_product_response(p, db: Session) -> dict:
     schedule_planned_start = min(planned_starts) if planned_starts else None
     schedule_planned_end = max(planned_ends) if planned_ends else None
 
-    # Aggregate actual schedule from tasks (task dates are datetime or string)
-    tasks = db.query(models.Task).filter(models.Task.product_id == p.id).all()
+    # Aggregate actual schedule from tasks (eagerly loaded)
+    tasks = p.tasks
     actual_starts = [t.start_date for t in tasks if t.start_date]
     actual_ends = [t.end_date for t in tasks if t.end_date]
     schedule_actual_start = min(actual_starts) if actual_starts else None
@@ -75,19 +77,10 @@ def _build_product_response(p, db: Session) -> dict:
             schedule_delta = (pe - _date.today()).days
             schedule_status = 'behind'
 
-    # PM / PJM / RD names
-    pm_name = None
-    pjm_name = None
-    rd_name = None
-    if p.pm_id:
-        pm_user = db.query(models.User).filter(models.User.id == p.pm_id).first()
-        pm_name = pm_user.full_name if pm_user else None
-    if p.pjm_id:
-        pjm_user = db.query(models.User).filter(models.User.id == p.pjm_id).first()
-        pjm_name = pjm_user.full_name if pjm_user else None
-    if p.rd_id:
-        rd_user = db.query(models.User).filter(models.User.id == p.rd_id).first()
-        rd_name = rd_user.full_name if rd_user else None
+    # PM / PJM / RD names (eagerly loaded via joinedload)
+    pm_name = p.pm_user.full_name if p.pm_user else None
+    pjm_name = p.pjm_user.full_name if p.pjm_user else None
+    rd_name = p.rd_user.full_name if p.rd_user else None
 
     return {
         "id": p.id,
@@ -118,13 +111,35 @@ def _build_product_response(p, db: Session) -> dict:
         "schedule_delta": schedule_delta
     }
 
+def _product_query(db: Session):
+    """Base query with eager loading to avoid N+1."""
+    return db.query(models.Product).options(
+        joinedload(models.Product.pm_user),
+        joinedload(models.Product.pjm_user),
+        joinedload(models.Product.rd_user),
+        selectinload(models.Product.phases),
+        selectinload(models.Product.tasks),
+    )
+
 @router.get("/products", response_model=List[schemas.ProductResponse])
-def get_products(db: Session = Depends(get_db)):
-    products = db.query(models.Product).all()
-    return [_build_product_response(p, db) for p in products]
+def get_products(
+    search: Optional[str] = None,
+    status: Optional[str] = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    query = _product_query(db)
+    if search:
+        query = query.filter(models.Product.name.contains(search))
+    if status:
+        query = query.filter(models.Product.status == status)
+    products = query.offset(skip).limit(limit).all()
+    return [_build_product_response(p) for p in products]
 
 @router.post("/products", response_model=schemas.ProductResponse)
-def create_product(product: schemas.ProductCreate, db: Session = Depends(get_db)):
+def create_product(product: schemas.ProductCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     db_product = models.Product(**product.model_dump())
     db.add(db_product)
     db.flush()
@@ -137,11 +152,13 @@ def create_product(product: schemas.ProductCreate, db: Session = Depends(get_db)
     db.add(p0)
     db.commit()
     db.refresh(db_product)
-    return _build_product_response(db_product, db)
+    product = _product_query(db).filter(models.Product.id == db_product.id).first()
+    _log_activity(db, current_user.id, "create", "product", db_product.id, f"新增產品: {db_product.name}")
+    return _build_product_response(product)
 
 @router.put("/products/{product_id}", response_model=schemas.ProductResponse)
-def update_product(product_id: int, product_update: schemas.ProductUpdate, db: Session = Depends(get_db)):
-    product = db.query(models.Product).filter(models.Product.id == product_id).first()
+def update_product(product_id: int, product_update: schemas.ProductUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    product = _product_query(db).filter(models.Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
 
@@ -149,19 +166,70 @@ def update_product(product_id: int, product_update: schemas.ProductUpdate, db: S
         setattr(product, key, value)
     db.commit()
     db.refresh(product)
-    return _build_product_response(product, db)
+    product = _product_query(db).filter(models.Product.id == product.id).first()
+    _log_activity(db, current_user.id, "update", "product", product.id, f"更新產品: {product.name}")
+    return _build_product_response(product)
 
 @router.delete("/products/{product_id}")
-def delete_product(product_id: int, db: Session = Depends(get_db)):
+def delete_product(product_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     product = db.query(models.Product).filter(models.Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
+    # Cascade delete children
+    db.query(models.Document).filter(models.Document.product_id == product_id).delete()
+    db.query(models.PhaseMeeting).filter(models.PhaseMeeting.product_id == product_id).delete()
+    # Clear predecessor refs before deleting tasks
+    task_ids = [t.id for t in db.query(models.Task.id).filter(models.Task.product_id == product_id).all()]
+    if task_ids:
+        db.query(models.Task).filter(models.Task.predecessor_id.in_(task_ids)).update({models.Task.predecessor_id: None}, synchronize_session='fetch')
+    db.query(models.Task).filter(models.Task.product_id == product_id).delete()
+    db.query(models.Project).filter(models.Project.product_id == product_id).delete()
+    db.query(models.SampleRequest).filter(models.SampleRequest.product_id == product_id).delete()
+    db.query(models.ProductPhaseRecord).filter(models.ProductPhaseRecord.product_id == product_id).delete()
+    product_name = product.name
     db.delete(product)
     db.commit()
+    _log_activity(db, current_user.id, "delete", "product", product_id, f"刪除產品: {product_name}")
     return {"message": "Product deleted"}
 
+@router.post("/products/{product_id}/clone", response_model=schemas.ProductResponse)
+def clone_product(product_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    source = db.query(models.Product).filter(models.Product.id == product_id).first()
+    if not source:
+        raise HTTPException(status_code=404, detail="Product not found")
+    new_product = models.Product(
+        name=f"{source.name} (Copy)",
+        type=source.type,
+        description=source.description,
+        status="planning",
+        planned_progress=0,
+        actual_progress=0,
+        pm_id=source.pm_id,
+        pjm_id=source.pjm_id,
+        rd_id=source.rd_id,
+    )
+    db.add(new_product)
+    db.flush()
+    # Clone phases
+    phases = db.query(models.ProductPhaseRecord).filter(models.ProductPhaseRecord.product_id == product_id).all()
+    for ph in phases:
+        new_ph = models.ProductPhaseRecord(
+            product_id=new_product.id,
+            phase=ph.phase,
+            planned_start=ph.planned_start,
+            planned_end=ph.planned_end,
+            status="pending",
+            content=ph.content,
+        )
+        db.add(new_ph)
+    db.commit()
+    db.refresh(new_product)
+    product = _product_query(db).filter(models.Product.id == new_product.id).first()
+    _log_activity(db, current_user.id, "create", "product", new_product.id, f"複製產品: {source.name} → {new_product.name}")
+    return _build_product_response(product)
+
 @router.post("/products/{product_id}/phases", response_model=schemas.ProductPhaseSchema)
-def create_product_phase(product_id: int, phase: schemas.ProductPhaseCreate, db: Session = Depends(get_db)):
+def create_product_phase(product_id: int, phase: schemas.ProductPhaseCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     phase_data = phase.model_dump()
     phase_data['product_id'] = product_id
     db_phase = models.ProductPhaseRecord(**phase_data)
@@ -171,14 +239,15 @@ def create_product_phase(product_id: int, phase: schemas.ProductPhaseCreate, db:
     return db_phase
 
 @router.delete("/products/{product_id}/phases/{phase_id}")
-def delete_product_phase(product_id: int, phase_id: int, db: Session = Depends(get_db)):
+def delete_product_phase(product_id: int, phase_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     phase = db.query(models.ProductPhaseRecord).filter(
         models.ProductPhaseRecord.id == phase_id,
         models.ProductPhaseRecord.product_id == product_id
     ).first()
     if not phase:
         raise HTTPException(status_code=404, detail="Phase not found")
-    # Delete related tasks, meetings, and projects
+    # Delete related tasks, meetings, projects, and documents
+    db.query(models.Document).filter(models.Document.phase_id == phase_id).delete()
     db.query(models.Task).filter(models.Task.phase_id == phase_id).delete()
     db.query(models.PhaseMeeting).filter(models.PhaseMeeting.phase_id == phase_id).delete()
     db.query(models.Project).filter(models.Project.phase_id == phase_id).delete()
@@ -188,7 +257,7 @@ def delete_product_phase(product_id: int, phase_id: int, db: Session = Depends(g
 
 
 @router.put("/products/{product_id}/phases/{phase_id}", response_model=schemas.ProductPhaseSchema)
-def update_product_phase(product_id: int, phase_id: int, phase_update: dict, db: Session = Depends(get_db)):
+def update_product_phase(product_id: int, phase_id: int, phase_update: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     phase = db.query(models.ProductPhaseRecord).filter(
         models.ProductPhaseRecord.id == phase_id,
         models.ProductPhaseRecord.product_id == product_id
@@ -217,7 +286,7 @@ def update_product_phase(product_id: int, phase_id: int, phase_update: dict, db:
 # ========== Phase Projects ==========
 
 @router.get("/products/{product_id}/phases/{phase_id}/projects")
-def get_phase_projects(product_id: int, phase_id: int, db: Session = Depends(get_db)):
+def get_phase_projects(product_id: int, phase_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     projects = db.query(models.Project).filter(
         models.Project.product_id == product_id,
         models.Project.phase_id == phase_id
@@ -239,7 +308,7 @@ def get_phase_projects(product_id: int, phase_id: int, db: Session = Depends(get
     return result
 
 @router.post("/products/{product_id}/phases/{phase_id}/projects")
-def create_phase_project(product_id: int, phase_id: int, project_data: dict, db: Session = Depends(get_db)):
+def create_phase_project(product_id: int, phase_id: int, project_data: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     project = models.Project(
         name=project_data.get("name", ""),
         description=project_data.get("description", ""),
@@ -265,7 +334,7 @@ def create_phase_project(product_id: int, phase_id: int, project_data: dict, db:
     }
 
 @router.put("/products/{product_id}/projects/{project_id}")
-def update_phase_project(product_id: int, project_id: int, project_update: dict, db: Session = Depends(get_db)):
+def update_phase_project(product_id: int, project_id: int, project_update: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -277,7 +346,7 @@ def update_phase_project(product_id: int, project_id: int, project_update: dict,
     return {"id": project.id, "status": project.status, "name": project.name}
 
 @router.delete("/products/{product_id}/projects/{project_id}")
-def delete_phase_project(product_id: int, project_id: int, db: Session = Depends(get_db)):
+def delete_phase_project(product_id: int, project_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -305,7 +374,7 @@ def _task_to_dict(t):
     }
 
 @router.get("/products/{product_id}/phases/{phase_id}/tasks")
-def get_phase_tasks(product_id: int, phase_id: int, db: Session = Depends(get_db)):
+def get_phase_tasks(product_id: int, phase_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     tasks = db.query(models.Task).filter(
         models.Task.product_id == product_id,
         models.Task.phase_id == phase_id
@@ -313,7 +382,7 @@ def get_phase_tasks(product_id: int, phase_id: int, db: Session = Depends(get_db
     return [_task_to_dict(t) for t in tasks]
 
 @router.post("/products/{product_id}/phases/{phase_id}/tasks")
-def create_phase_task(product_id: int, phase_id: int, task_data: dict, db: Session = Depends(get_db)):
+def create_phase_task(product_id: int, phase_id: int, task_data: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     from datetime import datetime as dt
     start_date = None
     end_date = None
@@ -344,7 +413,7 @@ def create_phase_task(product_id: int, phase_id: int, task_data: dict, db: Sessi
     return _task_to_dict(task)
 
 @router.put("/products/{product_id}/tasks/{task_id}")
-def update_phase_task(product_id: int, task_id: int, task_update: dict, db: Session = Depends(get_db)):
+def update_phase_task(product_id: int, task_id: int, task_update: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     from datetime import datetime as dt, timedelta
     task = db.query(models.Task).filter(models.Task.id == task_id).first()
     if not task:
@@ -371,7 +440,7 @@ def update_phase_task(product_id: int, task_id: int, task_update: dict, db: Sess
     return _task_to_dict(task)
 
 @router.delete("/products/{product_id}/tasks/{task_id}")
-def delete_phase_task(product_id: int, task_id: int, db: Session = Depends(get_db)):
+def delete_phase_task(product_id: int, task_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     task = db.query(models.Task).filter(models.Task.id == task_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -380,7 +449,7 @@ def delete_phase_task(product_id: int, task_id: int, db: Session = Depends(get_d
     return {"message": "Task deleted"}
 
 @router.put("/products/{product_id}/phases/{phase_id}/tasks/reorder")
-def reorder_phase_tasks(product_id: int, phase_id: int, order_data: dict, db: Session = Depends(get_db)):
+def reorder_phase_tasks(product_id: int, phase_id: int, order_data: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Reorder tasks within a phase. order_data = {"task_ids": [id1, id2, ...]}"""
     task_ids = order_data.get("task_ids", [])
     for idx, tid in enumerate(task_ids):
@@ -394,7 +463,7 @@ def reorder_phase_tasks(product_id: int, phase_id: int, order_data: dict, db: Se
 # ========== Phase Meetings ==========
 
 @router.get("/products/{product_id}/phases/{phase_id}/meetings")
-def get_phase_meetings(product_id: int, phase_id: int, db: Session = Depends(get_db)):
+def get_phase_meetings(product_id: int, phase_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     meetings = db.query(models.PhaseMeeting).filter(
         models.PhaseMeeting.product_id == product_id,
         models.PhaseMeeting.phase_id == phase_id
@@ -409,7 +478,7 @@ def get_phase_meetings(product_id: int, phase_id: int, db: Session = Depends(get
     } for m in meetings]
 
 @router.post("/products/{product_id}/phases/{phase_id}/meetings")
-def create_phase_meeting(product_id: int, phase_id: int, meeting_data: dict, db: Session = Depends(get_db)):
+def create_phase_meeting(product_id: int, phase_id: int, meeting_data: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     meeting = models.PhaseMeeting(
         phase_id=phase_id,
         product_id=product_id,
@@ -434,7 +503,7 @@ def create_phase_meeting(product_id: int, phase_id: int, meeting_data: dict, db:
     }
 
 @router.put("/products/{product_id}/meetings/{meeting_id}")
-def update_phase_meeting(product_id: int, meeting_id: int, meeting_update: dict, db: Session = Depends(get_db)):
+def update_phase_meeting(product_id: int, meeting_id: int, meeting_update: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     meeting = db.query(models.PhaseMeeting).filter(models.PhaseMeeting.id == meeting_id).first()
     if not meeting:
         raise HTTPException(status_code=404, detail="Meeting not found")
@@ -446,7 +515,7 @@ def update_phase_meeting(product_id: int, meeting_id: int, meeting_update: dict,
     return {"id": meeting.id, "status": meeting.status, "title": meeting.title}
 
 @router.delete("/products/{product_id}/meetings/{meeting_id}")
-def delete_phase_meeting(product_id: int, meeting_id: int, db: Session = Depends(get_db)):
+def delete_phase_meeting(product_id: int, meeting_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     meeting = db.query(models.PhaseMeeting).filter(models.PhaseMeeting.id == meeting_id).first()
     if not meeting:
         raise HTTPException(status_code=404, detail="Meeting not found")

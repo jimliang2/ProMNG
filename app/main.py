@@ -5,7 +5,7 @@ from pathlib import Path
 from datetime import datetime
 
 from app.core.database import engine, Base
-from app.api import auth, products, projects, tasks, samples, approvals, misc, customers, users, documents
+from app.api import auth, products, projects, tasks, samples, approvals, misc, customers, users, documents, export
 
 Base.metadata.create_all(bind=engine)
 
@@ -14,9 +14,13 @@ app = FastAPI(
     description="ProMNG NPI project management API"
 )
 
+import os
+
+allowed_origins = os.environ.get("CORS_ORIGINS", "*").split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -61,6 +65,15 @@ def migrate_db():
         if "sort_order" not in col_names:
             db.execute(text("ALTER TABLE tasks ADD COLUMN sort_order INTEGER DEFAULT 0"))
             db.commit()
+        # Check if approver_id column exists in approvals table
+        result4 = db.execute(text("PRAGMA table_info(approvals)")).fetchall()
+        col_names4 = [r[1] for r in result4]
+        if "approver_id" not in col_names4:
+            db.execute(text("ALTER TABLE approvals ADD COLUMN approver_id INTEGER REFERENCES users(id)"))
+            db.commit()
+        if "approved_at" not in col_names4:
+            db.execute(text("ALTER TABLE approvals ADD COLUMN approved_at DATETIME"))
+            db.commit()
     except Exception as e:
         print(f"Migration error: {e}")
     finally:
@@ -93,11 +106,13 @@ def init_db():
         db.refresh(user)
         return user
 
-    u_admin = ensure_user("admin", "admin123", "System Admin", "Management", "admin", "admin@promng.local")
-    u_pm = ensure_user("pm", "pm123", "Project Manager", "Project", "pm", "pm@promng.local")
-    u_pjm = ensure_user("pjm", "pjm123", "Program Manager", "Project", "pjm", "pjm@promng.local")
-    u_lead = ensure_user("lead_eng", "lead123", "Lead Engineer", "Engineering", "lead_engineer", "lead@promng.local")
-    u_eng = ensure_user("engineer", "engineer123", "Engineer", "Engineering", "engineer", "engineer@promng.local")
+    import os
+    default_pw = os.environ.get("DEFAULT_USER_PASSWORD", "ProMNG@2026!")
+    u_admin = ensure_user("admin", default_pw, "System Admin", "Management", "admin", "admin@promng.local")
+    u_pm = ensure_user("pm", default_pw, "Project Manager", "Project", "pm", "pm@promng.local")
+    u_pjm = ensure_user("pjm", default_pw, "Program Manager", "Project", "pjm", "pjm@promng.local")
+    u_lead = ensure_user("lead_eng", default_pw, "Lead Engineer", "Engineering", "lead_engineer", "lead@promng.local")
+    u_eng = ensure_user("engineer", default_pw, "Engineer", "Engineering", "engineer", "engineer@promng.local")
 
     existing_permissions = db.query(models.Permission).first()
     if not existing_permissions:
@@ -292,6 +307,7 @@ app.include_router(misc.router, prefix="/api", tags=["Misc"])
 app.include_router(customers.router, prefix="/api", tags=["Customers"])
 app.include_router(users.router, prefix="/api/users", tags=["Users"])
 app.include_router(documents.router, prefix="/api", tags=["Documents"])
+app.include_router(export.router, prefix="/api", tags=["Export"])
 
 
 @app.on_event("startup")

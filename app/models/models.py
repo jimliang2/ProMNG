@@ -61,7 +61,7 @@ class User(Base):
     
     projects = relationship("Project", back_populates="owner_user")
     tasks = relationship("Task", back_populates="assignee_user")
-    approvals = relationship("Approval", back_populates="applicant_user")
+    approvals = relationship("Approval", back_populates="applicant_user", foreign_keys="[Approval.applicant_id]")
     samples = relationship("SampleRequest", back_populates="requester_user")
 
 class Product(Base):
@@ -189,13 +189,16 @@ class Approval(Base):
     type = Column(String(50))
     description = Column(Text)
     applicant_id = Column(Integer, ForeignKey("users.id"))
+    approver_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    approved_at = Column(DateTime, nullable=True)
     status = Column(String(20), default="pending")
     amount = Column(Float, default=0)
     notes = Column(Text)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    applicant_user = relationship("User", back_populates="approvals")
+    applicant_user = relationship("User", foreign_keys=[applicant_id], back_populates="approvals")
+    approver_user = relationship("User", foreign_keys=[approver_id])
 
 class Permission(Base):
     __tablename__ = "permissions"
@@ -217,6 +220,8 @@ class ActivityLog(Base):
     entity_id = Column(Integer)
     details = Column(Text)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+    user = relationship("User")
 
 class Customer(Base):
     __tablename__ = "customers"

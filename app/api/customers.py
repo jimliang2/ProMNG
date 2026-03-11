@@ -5,7 +5,8 @@ from datetime import datetime
 
 from app.core.database import get_db
 from app.models import models
-from pydantic import BaseModel
+from app.api.auth import get_current_user
+from pydantic import BaseModel, field_validator
 
 router = APIRouter()
 
@@ -20,6 +21,14 @@ class CustomerCreate(BaseModel):
     customer_type: Optional[str] = None
     status: str = "active"
     notes: Optional[str] = None
+
+    @field_validator('name')
+    @classmethod
+    def name_not_empty(cls, v):
+        v = v.strip()
+        if len(v) < 1 or len(v) > 200:
+            raise ValueError('客戶名稱長度需為 1-200 字元')
+        return v
 
 class CustomerUpdate(BaseModel):
     name: Optional[str] = None
@@ -55,6 +64,7 @@ class CustomerResponse(BaseModel):
 def get_customers(
     search: Optional[str] = None,
     status: Optional[str] = None,
+    current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     query = db.query(models.Customer)
@@ -69,14 +79,14 @@ def get_customers(
     return query.order_by(models.Customer.created_at.desc()).all()
 
 @router.get("/customers/{customer_id}", response_model=CustomerResponse)
-def get_customer(customer_id: int, db: Session = Depends(get_db)):
+def get_customer(customer_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
     return customer
 
 @router.post("/customers", response_model=CustomerResponse)
-def create_customer(customer: CustomerCreate, db: Session = Depends(get_db)):
+def create_customer(customer: CustomerCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     db_customer = models.Customer(**customer.model_dump())
     db.add(db_customer)
     db.commit()
@@ -84,7 +94,7 @@ def create_customer(customer: CustomerCreate, db: Session = Depends(get_db)):
     return db_customer
 
 @router.put("/customers/{customer_id}", response_model=CustomerResponse)
-def update_customer(customer_id: int, customer_update: CustomerUpdate, db: Session = Depends(get_db)):
+def update_customer(customer_id: int, customer_update: CustomerUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -96,10 +106,13 @@ def update_customer(customer_id: int, customer_update: CustomerUpdate, db: Sessi
     return customer
 
 @router.delete("/customers/{customer_id}")
-def delete_customer(customer_id: int, db: Session = Depends(get_db)):
+def delete_customer(customer_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
+    # Cascade: delete quotes, clear sample request refs
+    db.query(models.Quote).filter(models.Quote.customer_id == customer_id).delete()
+    db.query(models.SampleRequest).filter(models.SampleRequest.customer_id == customer_id).update({models.SampleRequest.customer_id: None}, synchronize_session='fetch')
     db.delete(customer)
     db.commit()
     return {"message": "Customer deleted"}
@@ -147,6 +160,7 @@ class QuoteResponse(BaseModel):
 def get_quotes(
     customer_id: Optional[int] = None,
     status: Optional[str] = None,
+    current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     query = db.query(models.Quote)
@@ -157,7 +171,7 @@ def get_quotes(
     return query.order_by(models.Quote.created_at.desc()).all()
 
 @router.post("/quotes", response_model=QuoteResponse)
-def create_quote(quote: QuoteCreate, db: Session = Depends(get_db)):
+def create_quote(quote: QuoteCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     quote_data = quote.model_dump()
     quote_data["total_amount"] = quote_data["quantity"] * quote_data["unit_price"]
     db_quote = models.Quote(**quote_data)
@@ -167,7 +181,7 @@ def create_quote(quote: QuoteCreate, db: Session = Depends(get_db)):
     return db_quote
 
 @router.put("/quotes/{quote_id}", response_model=QuoteResponse)
-def update_quote(quote_id: int, quote_update: QuoteUpdate, db: Session = Depends(get_db)):
+def update_quote(quote_id: int, quote_update: QuoteUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     quote = db.query(models.Quote).filter(models.Quote.id == quote_id).first()
     if not quote:
         raise HTTPException(status_code=404, detail="Quote not found")
@@ -187,7 +201,7 @@ def update_quote(quote_id: int, quote_update: QuoteUpdate, db: Session = Depends
     return quote
 
 @router.delete("/quotes/{quote_id}")
-def delete_quote(quote_id: int, db: Session = Depends(get_db)):
+def delete_quote(quote_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     quote = db.query(models.Quote).filter(models.Quote.id == quote_id).first()
     if not quote:
         raise HTTPException(status_code=404, detail="Quote not found")

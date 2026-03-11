@@ -1,10 +1,12 @@
 ﻿from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from typing import List
 
 from ..core.database import get_db
 from ..models import models
 from ..schemas import schemas
+from ..api.auth import get_current_user
 
 router = APIRouter()
 
@@ -19,19 +21,26 @@ ROLE_NAMES = {
 }
 
 @router.get("/", response_model=List[schemas.UserWithWorkload])
-def get_users(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+def get_users(current_user: models.User = Depends(get_current_user), skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     users = db.query(models.User).offset(skip).limit(limit).all()
+
+    # Batch query: count active tasks per user in one SQL instead of N+1
+    user_ids = [u.id for u in users]
+    workload_counts = {}
+    if user_ids:
+        rows = db.query(
+            models.Task.assignee_id,
+            func.count(models.Task.id)
+        ).filter(
+            models.Task.assignee_id.in_(user_ids),
+            models.Task.status.in_(["todo", "in_progress"])
+        ).group_by(models.Task.assignee_id).all()
+        workload_counts = {row[0]: row[1] for row in rows}
 
     result = []
     for u in users:
-        active_tasks = db.query(models.Task).filter(
-            models.Task.assignee_id == u.id,
-            models.Task.status.in_(["todo", "in_progress"])
-        ).count()
-
-        workload = active_tasks * 15
-        if workload > 100:
-            workload = 100
+        active_tasks = workload_counts.get(u.id, 0)
+        workload = min(active_tasks * 15, 100)
 
         user_data = schemas.UserWithWorkload(
             id=u.id,
@@ -51,7 +60,7 @@ def get_users(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     return result
 
 @router.put("/{user_id}/role", response_model=schemas.UserResponse)
-def update_user_role(user_id: int, role_update: schemas.UserUpdate, db: Session = Depends(get_db)):
+def update_user_role(user_id: int, role_update: schemas.UserUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     db_user = db.query(models.User).filter(models.User.id == user_id).first()
     if db_user is None:
         raise HTTPException(status_code=404, detail="User not found")
