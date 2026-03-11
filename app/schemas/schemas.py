@@ -133,7 +133,8 @@ class TaskBase(BaseModel):
     priority: str = "medium"
 
 class TaskCreate(TaskBase):
-    pass
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
 
 class TaskUpdate(BaseModel):
     title: Optional[str] = None
@@ -142,6 +143,8 @@ class TaskUpdate(BaseModel):
     progress: Optional[int] = None
     priority: Optional[str] = None
     assignee_id: Optional[int] = None
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
 
 class TaskResponse(TaskBase):
     id: int
@@ -149,6 +152,8 @@ class TaskResponse(TaskBase):
     progress: int
     phase_id: Optional[int] = None
     due_date: Optional[datetime] = None
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
     created_at: Optional[datetime] = None
 
     class Config:

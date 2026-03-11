@@ -840,6 +840,322 @@
                 margin-bottom: 16px;
             }
 
+            /* ========== Gantter-style Split Panel Gantt ========== */
+            .gantter-wrapper {
+                display: flex;
+                border: 1px solid #d1d5db;
+                border-radius: 4px;
+                overflow: hidden;
+                background: white;
+                font-size: 12px;
+                position: relative;
+            }
+            .gantter-left {
+                min-width: 580px;
+                max-width: 580px;
+                border-right: 2px solid #94a3b8;
+                display: flex;
+                flex-direction: column;
+                background: white;
+                z-index: 2;
+            }
+            .gantter-right {
+                flex: 1;
+                overflow-x: auto;
+                overflow-y: hidden;
+                display: flex;
+                flex-direction: column;
+                position: relative;
+            }
+            .gt-timeline-header {
+                min-height: 52px;
+                border-bottom: 2px solid #cbd5e1;
+                display: flex;
+                flex-direction: column;
+                flex-shrink: 0;
+            }
+            .gantter-table-head {
+                display: flex;
+                background: linear-gradient(180deg, #f8fafc, #e2e8f0);
+                border-bottom: 2px solid #cbd5e1;
+                min-height: 52px;
+                align-items: center;
+                font-weight: 600;
+                color: #475569;
+            }
+            .gantter-table-head .gt-col {
+                padding: 6px 4px;
+                text-align: center;
+                border-right: 1px solid #e2e8f0;
+                font-size: 11px;
+            }
+            .gt-col-num { width: 32px; min-width: 32px; }
+            .gt-col-name { width: 170px; min-width: 170px; text-align: left !important; padding-left: 8px !important; }
+            .gt-col-dur { width: 48px; min-width: 48px; }
+            .gt-col-pct { width: 48px; min-width: 48px; }
+            .gt-col-start { width: 88px; min-width: 88px; }
+            .gt-col-end { width: 88px; min-width: 88px; }
+            .gt-col-pred { width: 40px; min-width: 40px; }
+            .gt-col-res { width: 64px; min-width: 64px; border-right: none !important; }
+
+            .gantter-table-body {
+                overflow-y: auto;
+                flex: 1;
+            }
+            .gt-row {
+                display: flex;
+                align-items: center;
+                min-height: 32px;
+                border-bottom: 1px solid #f1f5f9;
+                transition: background 0.1s;
+            }
+            .gt-row:hover { background: #f0f9ff; }
+            .gt-row .gt-col {
+                padding: 4px 4px;
+                text-align: center;
+                border-right: 1px solid #f1f5f9;
+                font-size: 11px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .gt-row .gt-col-name { text-align: left; padding-left: 8px; }
+            .gt-row .gt-col-res { border-right: none; }
+
+            .gt-phase-row {
+                background: #f1f5f9;
+                font-weight: 600;
+            }
+            .gt-phase-row:hover { background: #e2e8f0; }
+            .gt-phase-row .gt-col { font-weight: 600; }
+
+            .gt-task-row .gt-col-name { padding-left: 24px !important; }
+
+            .gt-toggle { cursor: pointer; margin-right: 4px; font-size: 10px; user-select: none; }
+            .gt-phase-icon { font-size: 13px; margin-right: 2px; }
+
+            .gt-date-input {
+                width: 78px;
+                padding: 1px 2px;
+                border: 1px solid transparent;
+                border-radius: 3px;
+                font-size: 11px;
+                background: transparent;
+                text-align: center;
+            }
+            .gt-date-input:hover { border-color: #cbd5e1; background: white; }
+            .gt-date-input:focus { border-color: #3b82f6; outline: none; background: white; }
+
+            .gt-pct-input {
+                width: 36px;
+                padding: 1px 2px;
+                border: 1px solid transparent;
+                border-radius: 3px;
+                font-size: 11px;
+                background: transparent;
+                text-align: center;
+            }
+            .gt-pct-input:hover { border-color: #cbd5e1; background: white; }
+            .gt-pct-input:focus { border-color: #3b82f6; outline: none; background: white; }
+
+            /* Timeline header */
+            .gt-month-row {
+                display: flex;
+                background: linear-gradient(180deg, #f8fafc, #eef2f7);
+                border-bottom: 1px solid #e2e8f0;
+                min-height: 26px;
+                align-items: center;
+            }
+            .gt-month-cell {
+                text-align: center;
+                font-weight: 600;
+                font-size: 11px;
+                color: #475569;
+                border-right: 1px solid #cbd5e1;
+                box-sizing: border-box;
+                padding: 2px 0;
+            }
+            .gt-week-row {
+                display: flex;
+                background: linear-gradient(180deg, #eef2f7, #e2e8f0);
+                min-height: 26px;
+                align-items: center;
+            }
+            .gt-week-cell {
+                text-align: center;
+                font-size: 10px;
+                color: #64748b;
+                border-right: 1px solid #e2e8f0;
+                box-sizing: border-box;
+                padding: 2px 0;
+            }
+
+            /* Timeline body */
+            .gt-timeline-body {
+                position: relative;
+                overflow-y: auto;
+                overflow-x: hidden;
+                flex: 1;
+            }
+            .gt-bar-row {
+                position: relative;
+                min-height: 32px;
+                border-bottom: 1px solid #f1f5f9;
+            }
+            .gt-bar-row:hover { background: rgba(240, 249, 255, 0.5); }
+
+            /* Grid columns in timeline */
+            .gt-grid-col {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                border-right: 1px solid #f1f5f9;
+            }
+            .gt-grid-col.weekend { background: rgba(254, 242, 242, 0.3); }
+            .gt-grid-col.month-border { border-right: 1px solid #cbd5e1; }
+
+            /* Gantt bars */
+            .gt-bar {
+                position: absolute;
+                height: 18px;
+                top: 7px;
+                border-radius: 3px;
+                cursor: pointer;
+                z-index: 5;
+                overflow: hidden;
+                min-width: 4px;
+            }
+            .gt-bar:hover {
+                filter: brightness(1.1);
+                box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            }
+            .gt-bar-summary {
+                height: 10px;
+                top: 11px;
+                border-radius: 2px;
+                background: #1e40af;
+            }
+            .gt-bar-summary::before, .gt-bar-summary::after {
+                content: '';
+                position: absolute;
+                bottom: -5px;
+                width: 0;
+                height: 0;
+                border-left: 5px solid transparent;
+                border-right: 5px solid transparent;
+                border-top: 5px solid #1e40af;
+            }
+            .gt-bar-summary::before { left: 0; }
+            .gt-bar-summary::after { right: 0; }
+
+            .gt-bar-task {
+                background: #4a90d9;
+            }
+            .gt-bar-task.status-done {
+                background: #10b981;
+            }
+            .gt-bar-task.status-in_progress {
+                background: #3b82f6;
+            }
+            .gt-bar-task.status-todo {
+                background: #94a3b8;
+            }
+            .gt-bar-task.overdue {
+                background: #ef4444;
+            }
+
+            .gt-bar-progress {
+                position: absolute;
+                left: 0;
+                top: 0;
+                height: 100%;
+                background: rgba(0,0,0,0.2);
+                border-radius: 3px 0 0 3px;
+            }
+            .gt-bar-label {
+                position: absolute;
+                left: 6px;
+                top: 50%;
+                transform: translateY(-50%);
+                font-size: 10px;
+                color: white;
+                white-space: nowrap;
+                font-weight: 500;
+                text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            }
+
+            .gt-today-line {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                background: #ef4444;
+                z-index: 10;
+                pointer-events: none;
+            }
+            .gt-today-marker {
+                position: absolute;
+                top: -18px;
+                left: 50%;
+                transform: translateX(-50%);
+                font-size: 9px;
+                color: #ef4444;
+                font-weight: 700;
+                white-space: nowrap;
+                background: #fee2e2;
+                padding: 1px 4px;
+                border-radius: 2px;
+            }
+
+            /* Dependency arrows */
+            .gt-dep-svg {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+                z-index: 8;
+            }
+
+            /* Add task row */
+            .gt-add-row {
+                display: flex;
+                align-items: center;
+                min-height: 32px;
+                border-bottom: 1px solid #f1f5f9;
+                background: #fafafa;
+            }
+            .gt-add-row .gt-col { padding: 4px; }
+            .gt-add-input {
+                width: 100%;
+                border: 1px solid #e2e8f0;
+                border-radius: 3px;
+                padding: 2px 6px;
+                font-size: 11px;
+            }
+            .gt-add-input:focus { border-color: #3b82f6; outline: none; }
+            .gt-add-btn {
+                background: #3b82f6;
+                color: white;
+                border: none;
+                border-radius: 3px;
+                padding: 2px 8px;
+                font-size: 10px;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            .gt-add-btn:hover { background: #2563eb; }
+
+            /* Phase detail panel under Gantt */
+            .gt-detail-panel {
+                background: #f9fafb;
+                border: 1px solid #e2e8f0;
+                border-radius: 6px;
+                padding: 12px;
+                margin-top: 12px;
+            }
+
             .modal-overlay {
                 position: fixed;
                 inset: 0;
@@ -1455,170 +1771,254 @@
                                                                     </div>
 
                                                                     <!-- Legend -->
-                                                                    <div
-                                                                        style="display:flex;gap:24px;margin-bottom:16px;padding:12px;background:#f9fafb;border-radius:8px;">
-                                                                        <div
-                                                                            style="display:flex;align-items:center;gap:6px;">
-                                                                            <div
-                                                                                style="width:20px;height:12px;background:linear-gradient(135deg, #94a3b8, #64748b);border-radius:3px;">
-                                                                            </div>
-                                                                            <span style="font-size:12px;">計劃</span>
+                                                                    <div style="display:flex;gap:20px;margin-bottom:12px;padding:8px 12px;background:#f9fafb;border-radius:6px;align-items:center;flex-wrap:wrap;">
+                                                                        <div style="display:flex;align-items:center;gap:5px;">
+                                                                            <div style="width:18px;height:8px;background:#1e40af;border-radius:2px;"></div>
+                                                                            <span style="font-size:11px;color:#475569;">階段(摘要)</span>
                                                                         </div>
-                                                                        <div
-                                                                            style="display:flex;align-items:center;gap:6px;">
-                                                                            <div
-                                                                                style="width:20px;height:12px;background:linear-gradient(135deg, #10b981, #059669);border-radius:3px;">
-                                                                            </div>
-                                                                            <span style="font-size:12px;">實際</span>
+                                                                        <div style="display:flex;align-items:center;gap:5px;">
+                                                                            <div style="width:18px;height:12px;background:#3b82f6;border-radius:2px;"></div>
+                                                                            <span style="font-size:11px;color:#475569;">進行中</span>
                                                                         </div>
-                                                                        <div style="font-size:12px;color:#666;">直接修改日期即可自動儲存</div>
+                                                                        <div style="display:flex;align-items:center;gap:5px;">
+                                                                            <div style="width:18px;height:12px;background:#10b981;border-radius:2px;"></div>
+                                                                            <span style="font-size:11px;color:#475569;">已完成</span>
+                                                                        </div>
+                                                                        <div style="display:flex;align-items:center;gap:5px;">
+                                                                            <div style="width:18px;height:12px;background:#94a3b8;border-radius:2px;"></div>
+                                                                            <span style="font-size:11px;color:#475569;">待辦</span>
+                                                                        </div>
+                                                                        <div style="display:flex;align-items:center;gap:5px;">
+                                                                            <div style="width:18px;height:12px;background:#ef4444;border-radius:2px;"></div>
+                                                                            <span style="font-size:11px;color:#475569;">逾期</span>
+                                                                        </div>
+                                                                        <div style="font-size:11px;color:#999;margin-left:auto;">點擊日期可編輯 | 點擊階段展開詳情</div>
                                                                     </div>
 
-                                                                    <!-- Gantt Bars -->
-                                                                    <div v-for="phase in selectedProject.phases_detail"
-                                                                        :key="phase.name"
-                                                                        class="gantt-phase-card">
-                                                                        <!-- Phase Header -->
-                                                                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;justify-content:space-between;">
-                                                                            <div style="display:flex;align-items:center;gap:8px;">
-                                                                                <span :class="'phase-tag phase-'+phase.name.toLowerCase()">{{ phase.name }}</span>
+                                                                    <!-- Gantter-style Split Panel Gantt Chart -->
+                                                                    <div class="gantter-wrapper" style="max-height:500px;" @scroll="onGanttScroll">
+                                                                        <!-- Left: Table -->
+                                                                        <div class="gantter-left">
+                                                                            <!-- Table Header -->
+                                                                            <div class="gantter-table-head">
+                                                                                <div class="gt-col gt-col-num">#</div>
+                                                                                <div class="gt-col gt-col-name">名稱</div>
+                                                                                <div class="gt-col gt-col-dur">工期</div>
+                                                                                <div class="gt-col gt-col-pct">進度%</div>
+                                                                                <div class="gt-col gt-col-start">開始</div>
+                                                                                <div class="gt-col gt-col-end">結束</div>
+                                                                                <div class="gt-col gt-col-pred">前置</div>
+                                                                                <div class="gt-col gt-col-res">資源</div>
                                                                             </div>
-                                                                            <button class="btn btn-danger btn-sm" style="padding:2px 8px;font-size:11px;" @click="deleteNpiPhase(phase)" title="刪除此階段">✕</button>
-                                                                        </div>
-
-                                                                        <!-- Inline Date Editors -->
-                                                                        <div class="inline-date-row">
-                                                                            <span class="date-label" style="color:#64748b;">計劃:</span>
-                                                                            <input type="date" class="inline-date-input"
-                                                                                v-model="phase.planned_start_date"
-                                                                                :disabled="!canEditPlan"
-                                                                                @change="savePhaseInline(phase)"
-                                                                                :title="canEditPlan ? '點擊編輯計劃開始日期' : '僅管理員/PM可編輯'">
-                                                                            <span class="date-separator">~</span>
-                                                                            <input type="date" class="inline-date-input"
-                                                                                v-model="phase.planned_end_date"
-                                                                                :disabled="!canEditPlan"
-                                                                                @change="savePhaseInline(phase)"
-                                                                                :title="canEditPlan ? '點擊編輯計劃結束日期' : '僅管理員/PM可編輯'">
-                                                                        </div>
-                                                                        <div class="inline-date-row">
-                                                                            <span class="date-label" style="color:#059669;">實際:</span>
-                                                                            <input type="date" class="inline-date-input actual"
-                                                                                v-model="phase.actual_start_date"
-                                                                                @change="savePhaseInline(phase)"
-                                                                                title="點擊編輯實際開始日期">
-                                                                            <span class="date-separator">~</span>
-                                                                            <input type="date" class="inline-date-input actual"
-                                                                                v-model="phase.actual_end_date"
-                                                                                @change="savePhaseInline(phase)"
-                                                                                title="點擊編輯實際結束日期">
-                                                                        </div>
-                                                                        <p v-if="!canEditPlan" style="font-size:11px;color:#999;margin:4px 0 0 0;">* 僅管理員及PM/PJM可編輯計劃日期</p>
-
-                                                                        <!-- Visual Bar -->
-                                                                        <div style="position:relative;height:40px;background:white;border-radius:6px;margin-top:10px;">
-                                                                            <!-- Planned bar -->
-                                                                            <div v-if="phase.planned_start_date && phase.planned_end_date"
-                                                                                style="position:absolute;height:16px;background:linear-gradient(135deg, #94a3b8, #64748b);border-radius:4px;top:4px;"
-                                                                                :style="getSimpleBarStyle(phase.planned_start_date, phase.planned_end_date, 'planned')">
-                                                                                <span style="color:white;font-size:10px;padding-left:8px;">計劃</span>
-                                                                            </div>
-                                                                            <!-- Actual bar -->
-                                                                            <div v-if="phase.actual_start_date"
-                                                                                style="position:absolute;height:16px;background:linear-gradient(135deg, #10b981, #059669);border-radius:4px;top:24px;"
-                                                                                :style="getSimpleBarStyle(phase.actual_start_date, phase.actual_end_date, 'actual')">
-                                                                                <span style="color:white;font-size:10px;padding-left:8px;">實際</span>
-                                                                            </div>
-                                                                        </div>
-
-                                                                        <!-- Expand/Collapse Button -->
-                                                                        <button class="phase-expand-btn" @click="togglePhaseExpand(phase)">
-                                                                            {{ expandedPhases[phase.id] ? '▼ 收合專案、任務 & 會議' : '▶ 展開專案、任務 & 會議' }}
-                                                                        </button>
-
-                                                                        <!-- Expanded Detail Section -->
-                                                                        <div v-if="expandedPhases[phase.id]" class="phase-detail-section">
-                                                                            <!-- Tabs -->
-                                                                            <div class="phase-tabs">
-                                                                                <div class="phase-tab" :class="{active: (phaseTab[phase.id]||'tasks')==='tasks'}"
-                                                                                    @click="phaseTab[phase.id]='tasks'">📋 任務 ({{ phaseTaskCount(phase) }})</div>
-                                                                                <div class="phase-tab" :class="{active: phaseTab[phase.id]==='projects'}"
-                                                                                    @click="phaseTab[phase.id]='projects'; loadPhaseProjects(phase)">📁 專案 ({{ phaseProjectCount(phase) }})</div>
-                                                                                <div class="phase-tab" :class="{active: phaseTab[phase.id]==='meetings'}"
-                                                                                    @click="phaseTab[phase.id]='meetings'">📅 會議 ({{ phaseMeetingCount(phase) }})</div>
-                                                                            </div>
-
-                                                                            <!-- Tasks Tab -->
-                                                                            <div v-if="(phaseTab[phase.id]||'tasks')==='tasks'">
-                                                                                <div v-if="!getPhaseTaskList(phase).length" class="phase-empty-msg">尚無任務，請新增</div>
-                                                                                <div v-for="t in getPhaseTaskList(phase)" :key="t.id" class="phase-task-row">
-                                                                                    <span class="task-status-badge" :class="t.status">{{ t.status==='done'?'完成':t.status==='in_progress'?'進行中':'待辦' }}</span>
-                                                                                    <span class="task-title">{{ t.title }}</span>
-                                                                                    <span class="task-assignee">{{ t.assignee_name || '-' }}</span>
-                                                                                    <select class="task-status-select" :value="t.status" @change="updatePhaseTask(t, $event.target.value)">
-                                                                                        <option value="todo">待辦</option>
-                                                                                        <option value="in_progress">進行中</option>
-                                                                                        <option value="done">完成</option>
-                                                                                    </select>
-                                                                                    <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseTask(phase, t)">✕</button>
-                                                                                </div>
-                                                                                <!-- Add Task Inline -->
-                                                                                <div class="inline-add-row">
-                                                                                    <input placeholder="新增任務名稱..." v-model="newTaskTitle[phase.id]" @keyup.enter="addPhaseTask(phase)">
-                                                                                    <select v-model="newTaskAssignee[phase.id]">
-                                                                                        <option value="">負責人</option>
-                                                                                        <option v-for="u in users" :key="u.id" :value="u.id">{{ u.full_name }}</option>
-                                                                                    </select>
-                                                                                    <button class="btn btn-primary btn-sm" style="white-space:nowrap;" @click="addPhaseTask(phase)">+ 新增</button>
-                                                                                </div>
-                                                                            </div>
-
-                                                                            <!-- Projects Tab -->
-                                                                            <div v-if="phaseTab[phase.id]==='projects'">
-                                                                                <div v-if="!getPhaseProjectList(phase).length" class="phase-empty-msg">尚無專案，請新增</div>
-                                                                                <div v-for="p in getPhaseProjectList(phase)" :key="p.id" class="phase-task-row">
-                                                                                    <span class="task-status-badge" :class="p.status">{{ p.status==='completed'?'完成':p.status==='active'?'進行中':'規劃中' }}</span>
-                                                                                    <span class="task-title">{{ p.name }}</span>
-                                                                                    <span class="task-assignee">{{ p.owner_name || '-' }}</span>
-                                                                                    <div class="progress-bar" style="width:60px;display:inline-block;vertical-align:middle;">
-                                                                                        <div class="progress-fill" style="background:#059669" :style="{width:p.progress+'%'}"></div>
+                                                                            <!-- Table Body -->
+                                                                            <div class="gantter-table-body" ref="ganttTableBody" @scroll="syncGanttScroll('left')">
+                                                                                <template v-for="(row, idx) in ganttRows" :key="row.rowKey">
+                                                                                    <!-- Phase Row -->
+                                                                                    <div v-if="row.isPhase" class="gt-row gt-phase-row" @click="toggleGanttCollapse(row.phaseId)">
+                                                                                        <div class="gt-col gt-col-num">{{ idx + 1 }}</div>
+                                                                                        <div class="gt-col gt-col-name">
+                                                                                            <span class="gt-toggle">{{ ganttCollapsed[row.phaseId] ? '▶' : '▼' }}</span>
+                                                                                            <span :class="'phase-tag phase-'+row.phaseName.toLowerCase()" style="font-size:10px;padding:1px 6px;">{{ row.phaseName }}</span>
+                                                                                            {{ row.name }}
+                                                                                            <button class="btn btn-danger btn-sm" style="padding:0 4px;font-size:9px;margin-left:4px;line-height:16px;" @click.stop="deleteNpiPhase(row.phaseObj)" title="刪除">✕</button>
+                                                                                        </div>
+                                                                                        <div class="gt-col gt-col-dur">{{ row.duration || '-' }}</div>
+                                                                                        <div class="gt-col gt-col-pct">-</div>
+                                                                                        <div class="gt-col gt-col-start">
+                                                                                            <input type="date" class="gt-date-input" :value="row.startDate" @change="updatePhaseDate(row.phaseObj, 'planned_start', $event.target.value)" :disabled="!canEditPlan">
+                                                                                        </div>
+                                                                                        <div class="gt-col gt-col-end">
+                                                                                            <input type="date" class="gt-date-input" :value="row.endDate" @change="updatePhaseDate(row.phaseObj, 'planned_end', $event.target.value)" :disabled="!canEditPlan">
+                                                                                        </div>
+                                                                                        <div class="gt-col gt-col-pred"></div>
+                                                                                        <div class="gt-col gt-col-res"></div>
                                                                                     </div>
-                                                                                    <select class="task-status-select" :value="p.status" @change="updatePhaseProject(p, $event.target.value)">
-                                                                                        <option value="planning">規劃中</option>
-                                                                                        <option value="active">進行中</option>
-                                                                                        <option value="completed">完成</option>
-                                                                                        <option value="suspended">暫停</option>
-                                                                                    </select>
-                                                                                    <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseProject(phase, p)">✕</button>
+                                                                                    <!-- Task Row -->
+                                                                                    <div v-else class="gt-row gt-task-row">
+                                                                                        <div class="gt-col gt-col-num">{{ idx + 1 }}</div>
+                                                                                        <div class="gt-col gt-col-name" :title="row.name">{{ row.name }}</div>
+                                                                                        <div class="gt-col gt-col-dur">{{ row.duration || '-' }}</div>
+                                                                                        <div class="gt-col gt-col-pct">
+                                                                                            <input type="number" class="gt-pct-input" :value="row.progress" min="0" max="100"
+                                                                                                @change="updateGanttTaskField(row, 'progress', parseInt($event.target.value))">
+                                                                                        </div>
+                                                                                        <div class="gt-col gt-col-start">
+                                                                                            <input type="date" class="gt-date-input" :value="row.startDate"
+                                                                                                @change="updateGanttTaskField(row, 'start_date', $event.target.value)">
+                                                                                        </div>
+                                                                                        <div class="gt-col gt-col-end">
+                                                                                            <input type="date" class="gt-date-input" :value="row.endDate"
+                                                                                                @change="updateGanttTaskField(row, 'end_date', $event.target.value)">
+                                                                                        </div>
+                                                                                        <div class="gt-col gt-col-pred">{{ row.predecessor || '' }}</div>
+                                                                                        <div class="gt-col gt-col-res" :title="row.resource">{{ row.resource || '-' }}</div>
+                                                                                    </div>
+                                                                                    <!-- Add Task Row (shown after last task of a phase when expanded) -->
+                                                                                    <div v-if="row.isAddRow" class="gt-add-row">
+                                                                                        <div class="gt-col gt-col-num" style="color:#ccc;">+</div>
+                                                                                        <div class="gt-col gt-col-name" style="padding-left:24px;">
+                                                                                            <input class="gt-add-input" placeholder="新增任務..." v-model="ganttNewTask[row.phaseId]" @keyup.enter="addGanttTask(row.phaseId)">
+                                                                                        </div>
+                                                                                        <div class="gt-col gt-col-dur"></div>
+                                                                                        <div class="gt-col gt-col-pct"></div>
+                                                                                        <div class="gt-col gt-col-start"></div>
+                                                                                        <div class="gt-col gt-col-end"></div>
+                                                                                        <div class="gt-col gt-col-pred"></div>
+                                                                                        <div class="gt-col gt-col-res">
+                                                                                            <button class="gt-add-btn" @click="addGanttTask(row.phaseId)">+</button>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </template>
+                                                                            </div>
+                                                                        </div>
+                                                                        <!-- Right: Timeline -->
+                                                                        <div class="gantter-right">
+                                                                            <div class="gt-timeline-header" ref="ganttTimelineHeader">
+                                                                                <!-- Month row -->
+                                                                                <div class="gt-month-row" :style="{width: ganttTotalWidth + 'px'}">
+                                                                                    <div v-for="m in ganttMonthHeaders" :key="m.key" class="gt-month-cell" :style="{width: m.width + 'px'}">
+                                                                                        {{ m.label }}
+                                                                                    </div>
                                                                                 </div>
-                                                                                <!-- Add Project Inline -->
-                                                                                <div class="inline-add-row">
-                                                                                    <input placeholder="新增專案名稱..." v-model="newProjectName[phase.id]" @keyup.enter="addPhaseProject(phase)">
-                                                                                    <select v-model="newProjectOwner[phase.id]">
-                                                                                        <option value="">負責人</option>
-                                                                                        <option v-for="u in users" :key="u.id" :value="u.id">{{ u.full_name }}</option>
-                                                                                    </select>
-                                                                                    <button class="btn btn-primary btn-sm" style="white-space:nowrap;" @click="addPhaseProject(phase)">+ 新增</button>
+                                                                                <!-- Week/Day row -->
+                                                                                <div class="gt-week-row" :style="{width: ganttTotalWidth + 'px'}">
+                                                                                    <div v-for="w in ganttSubHeaders" :key="w.key" class="gt-week-cell"
+                                                                                        :style="{width: w.width + 'px'}"
+                                                                                        :class="{weekend: w.isWeekend}">
+                                                                                        {{ w.label }}
+                                                                                    </div>
                                                                                 </div>
                                                                             </div>
+                                                                            <div class="gt-timeline-body" ref="ganttTimelineBody" @scroll="syncGanttScroll('right')">
+                                                                                <div :style="{width: ganttTotalWidth + 'px', position: 'relative'}">
+                                                                                    <!-- Grid columns -->
+                                                                                    <template v-for="col in ganttGridCols" :key="col.key">
+                                                                                        <div class="gt-grid-col" :class="{weekend: col.isWeekend, 'month-border': col.isMonthEnd}"
+                                                                                            :style="{left: col.left + 'px', width: col.width + 'px'}">
+                                                                                        </div>
+                                                                                    </template>
 
-                                                                            <!-- Meetings Tab -->
-                                                                            <div v-if="phaseTab[phase.id]==='meetings'">
-                                                                                <div v-if="!getPhaseMeetingList(phase).length" class="phase-empty-msg">尚無會議，請新增</div>
-                                                                                <div v-for="m in getPhaseMeetingList(phase)" :key="m.id" class="phase-meeting-row">
-                                                                                    <span class="meeting-status-badge" :class="m.status">{{ m.status==='completed'?'已完成':m.status==='cancelled'?'已取消':'已排程' }}</span>
-                                                                                    <span class="meeting-title">{{ m.title }}</span>
-                                                                                    <span class="meeting-date">{{ m.meeting_date || '-' }} {{ m.meeting_time || '' }}</span>
-                                                                                    <span class="meeting-attendees" :title="m.attendees">{{ m.attendees || '-' }}</span>
-                                                                                    <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseMeeting(phase, m)">✕</button>
+                                                                                    <!-- Today line -->
+                                                                                    <div v-if="ganttTodayPosition >= 0" class="gt-today-line" :style="{left: ganttTodayPosition + 'px'}">
+                                                                                        <div class="gt-today-marker">今天</div>
+                                                                                    </div>
+
+                                                                                    <!-- Bars for each row -->
+                                                                                    <template v-for="(row, idx) in ganttRows" :key="'bar-'+row.rowKey">
+                                                                                        <div class="gt-bar-row" v-if="!row.isAddRow">
+                                                                                            <!-- Phase summary bar -->
+                                                                                            <div v-if="row.isPhase && row.startDate && row.endDate"
+                                                                                                class="gt-bar gt-bar-summary"
+                                                                                                :style="getGanttBarPos(row)"
+                                                                                                :title="row.phaseName + ': ' + row.startDate + ' ~ ' + row.endDate">
+                                                                                            </div>
+                                                                                            <!-- Task bar -->
+                                                                                            <div v-if="!row.isPhase && row.startDate && row.endDate"
+                                                                                                class="gt-bar gt-bar-task"
+                                                                                                :class="[
+                                                                                                    'status-' + row.status,
+                                                                                                    {overdue: row.isOverdue}
+                                                                                                ]"
+                                                                                                :style="getGanttBarPos(row)"
+                                                                                                :title="row.name + ' (' + row.progress + '%)'">
+                                                                                                <div class="gt-bar-progress" :style="{width: row.progress + '%'}"></div>
+                                                                                                <span class="gt-bar-label">{{ row.name }}</span>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                        <div class="gt-bar-row" v-if="row.isAddRow"></div>
+                                                                                    </template>
                                                                                 </div>
-                                                                                <!-- Add Meeting Inline -->
-                                                                                <div class="inline-add-row">
-                                                                                    <input placeholder="會議名稱..." v-model="newMeetingTitle[phase.id]" @keyup.enter="addPhaseMeeting(phase)">
-                                                                                    <input type="date" v-model="newMeetingDate[phase.id]" style="width:130px;">
-                                                                                    <input type="time" v-model="newMeetingTime[phase.id]" style="width:100px;">
-                                                                                    <button class="btn btn-primary btn-sm" style="white-space:nowrap;" @click="addPhaseMeeting(phase)">+ 新增</button>
-                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <!-- Phase Detail Section (below Gantt) -->
+                                                                    <div v-if="ganttSelectedPhase" class="gt-detail-panel">
+                                                                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                                                            <div style="display:flex;align-items:center;gap:8px;">
+                                                                                <span :class="'phase-tag phase-'+ganttSelectedPhase.name.toLowerCase()">{{ ganttSelectedPhase.name }}</span>
+                                                                                <span style="font-weight:600;">階段詳情</span>
+                                                                            </div>
+                                                                            <button class="btn btn-secondary btn-sm" @click="ganttSelectedPhase=null">✕ 關閉</button>
+                                                                        </div>
+                                                                        <!-- Date editors -->
+                                                                        <div style="display:flex;gap:16px;margin-bottom:10px;flex-wrap:wrap;">
+                                                                            <div class="inline-date-row">
+                                                                                <span class="date-label" style="color:#64748b;">計劃:</span>
+                                                                                <input type="date" class="inline-date-input" v-model="ganttSelectedPhase.planned_start_date" :disabled="!canEditPlan" @change="savePhaseInline(ganttSelectedPhase)">
+                                                                                <span class="date-separator">~</span>
+                                                                                <input type="date" class="inline-date-input" v-model="ganttSelectedPhase.planned_end_date" :disabled="!canEditPlan" @change="savePhaseInline(ganttSelectedPhase)">
+                                                                            </div>
+                                                                            <div class="inline-date-row">
+                                                                                <span class="date-label" style="color:#059669;">實際:</span>
+                                                                                <input type="date" class="inline-date-input actual" v-model="ganttSelectedPhase.actual_start_date" @change="savePhaseInline(ganttSelectedPhase)">
+                                                                                <span class="date-separator">~</span>
+                                                                                <input type="date" class="inline-date-input actual" v-model="ganttSelectedPhase.actual_end_date" @change="savePhaseInline(ganttSelectedPhase)">
+                                                                            </div>
+                                                                        </div>
+                                                                        <!-- Tabs -->
+                                                                        <div class="phase-tabs">
+                                                                            <div class="phase-tab" :class="{active: (phaseTab[ganttSelectedPhase.id]||'tasks')==='tasks'}"
+                                                                                @click="phaseTab[ganttSelectedPhase.id]='tasks'">📋 任務 ({{ phaseTaskCount(ganttSelectedPhase) }})</div>
+                                                                            <div class="phase-tab" :class="{active: phaseTab[ganttSelectedPhase.id]==='projects'}"
+                                                                                @click="phaseTab[ganttSelectedPhase.id]='projects'; loadPhaseProjects(ganttSelectedPhase)">📁 專案 ({{ phaseProjectCount(ganttSelectedPhase) }})</div>
+                                                                            <div class="phase-tab" :class="{active: phaseTab[ganttSelectedPhase.id]==='meetings'}"
+                                                                                @click="phaseTab[ganttSelectedPhase.id]='meetings'">📅 會議 ({{ phaseMeetingCount(ganttSelectedPhase) }})</div>
+                                                                        </div>
+                                                                        <!-- Tasks Tab -->
+                                                                        <div v-if="(phaseTab[ganttSelectedPhase.id]||'tasks')==='tasks'">
+                                                                            <div v-if="!getPhaseTaskList(ganttSelectedPhase).length" class="phase-empty-msg">尚無任務，請在上方甘特圖新增</div>
+                                                                            <div v-for="t in getPhaseTaskList(ganttSelectedPhase)" :key="t.id" class="phase-task-row">
+                                                                                <span class="task-status-badge" :class="t.status">{{ t.status==='done'?'完成':t.status==='in_progress'?'進行中':'待辦' }}</span>
+                                                                                <span class="task-title">{{ t.title }}</span>
+                                                                                <span class="task-assignee">{{ t.assignee_name || '-' }}</span>
+                                                                                <select class="task-status-select" :value="t.status" @change="updatePhaseTask(t, $event.target.value)">
+                                                                                    <option value="todo">待辦</option>
+                                                                                    <option value="in_progress">進行中</option>
+                                                                                    <option value="done">完成</option>
+                                                                                </select>
+                                                                                <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseTask(ganttSelectedPhase, t)">✕</button>
+                                                                            </div>
+                                                                        </div>
+                                                                        <!-- Projects Tab -->
+                                                                        <div v-if="phaseTab[ganttSelectedPhase.id]==='projects'">
+                                                                            <div v-if="!getPhaseProjectList(ganttSelectedPhase).length" class="phase-empty-msg">尚無專案，請新增</div>
+                                                                            <div v-for="p in getPhaseProjectList(ganttSelectedPhase)" :key="p.id" class="phase-task-row">
+                                                                                <span class="task-status-badge" :class="p.status">{{ p.status==='completed'?'完成':p.status==='active'?'進行中':'規劃中' }}</span>
+                                                                                <span class="task-title">{{ p.name }}</span>
+                                                                                <span class="task-assignee">{{ p.owner_name || '-' }}</span>
+                                                                                <select class="task-status-select" :value="p.status" @change="updatePhaseProject(p, $event.target.value)">
+                                                                                    <option value="planning">規劃中</option>
+                                                                                    <option value="active">進行中</option>
+                                                                                    <option value="completed">完成</option>
+                                                                                    <option value="suspended">暫停</option>
+                                                                                </select>
+                                                                                <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseProject(ganttSelectedPhase, p)">✕</button>
+                                                                            </div>
+                                                                            <div class="inline-add-row">
+                                                                                <input placeholder="新增專案名稱..." v-model="newProjectName[ganttSelectedPhase.id]" @keyup.enter="addPhaseProject(ganttSelectedPhase)">
+                                                                                <select v-model="newProjectOwner[ganttSelectedPhase.id]">
+                                                                                    <option value="">負責人</option>
+                                                                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.full_name }}</option>
+                                                                                </select>
+                                                                                <button class="btn btn-primary btn-sm" style="white-space:nowrap;" @click="addPhaseProject(ganttSelectedPhase)">+ 新增</button>
+                                                                            </div>
+                                                                        </div>
+                                                                        <!-- Meetings Tab -->
+                                                                        <div v-if="phaseTab[ganttSelectedPhase.id]==='meetings'">
+                                                                            <div v-if="!getPhaseMeetingList(ganttSelectedPhase).length" class="phase-empty-msg">尚無會議，請新增</div>
+                                                                            <div v-for="m in getPhaseMeetingList(ganttSelectedPhase)" :key="m.id" class="phase-meeting-row">
+                                                                                <span class="meeting-status-badge" :class="m.status">{{ m.status==='completed'?'已完成':m.status==='cancelled'?'已取消':'已排程' }}</span>
+                                                                                <span class="meeting-title">{{ m.title }}</span>
+                                                                                <span class="meeting-date">{{ m.meeting_date || '-' }} {{ m.meeting_time || '' }}</span>
+                                                                                <span class="meeting-attendees" :title="m.attendees">{{ m.attendees || '-' }}</span>
+                                                                                <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseMeeting(ganttSelectedPhase, m)">✕</button>
+                                                                            </div>
+                                                                            <div class="inline-add-row">
+                                                                                <input placeholder="會議名稱..." v-model="newMeetingTitle[ganttSelectedPhase.id]" @keyup.enter="addPhaseMeeting(ganttSelectedPhase)">
+                                                                                <input type="date" v-model="newMeetingDate[ganttSelectedPhase.id]" style="width:130px;">
+                                                                                <input type="time" v-model="newMeetingTime[ganttSelectedPhase.id]" style="width:100px;">
+                                                                                <button class="btn btn-primary btn-sm" style="white-space:nowrap;" @click="addPhaseMeeting(ganttSelectedPhase)">+ 新增</button>
                                                                             </div>
                                                                         </div>
                                                                     </div>
@@ -2207,6 +2607,15 @@ const app = createApp({
         // NPI phase dropdown
         const showPhaseDropdown = ref(false);
         const ALL_NPI_PHASES = ['P0', 'C0', 'P1', 'C1', 'P2', 'C2', 'P3', 'MP'];
+
+        // Gantter-style Gantt chart
+        const ganttCollapsed = ref({});
+        const ganttSelectedPhase = ref(null);
+        const ganttNewTask = ref({});
+        const ganttTableBody = ref(null);
+        const ganttTimelineBody = ref(null);
+        const ganttTimelineHeader = ref(null);
+        let _syncScrolling = false;
 
         const statusMap = {
             pending: 'Pending',
@@ -2858,12 +3267,306 @@ const app = createApp({
         const goDashboard = () => { currentView.value = 'dashboard'; selectedProject.value = null; };
         const clearProjectSelect = () => { selectedProject.value = null; };
 
-        const selectProject = (p) => { selectedProject.value = p; currentView.value = 'gantt'; };
-        const viewProjectGantt = (p) => { selectedProject.value = p; currentView.value = 'gantt'; };
+        const selectProject = (p) => { selectedProject.value = p; currentView.value = 'gantt'; loadAllGanttData(); };
+        const viewProjectGantt = (p) => { selectedProject.value = p; currentView.value = 'gantt'; loadAllGanttData(); };
         const viewProjectGanttByName = (name) => {
             const p = products.value.find(pr => pr.name === name);
             if (p) selectProject(p);
         };
+
+        // ========== Gantter-style Gantt Chart Logic ==========
+
+        const loadAllGanttData = async () => {
+            if (!selectedProject.value || !selectedProject.value.phases_detail) return;
+            for (const phase of selectedProject.value.phases_detail) {
+                try {
+                    const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phase.id}/tasks`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        phaseTasks.value[phase.id] = data;
+                    }
+                } catch (e) { console.error('Load tasks error:', e); }
+                try {
+                    const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phase.id}/meetings`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        phaseMeetings.value[phase.id] = data;
+                    }
+                } catch (e) {}
+            }
+        };
+
+        const ganttDayWidth = computed(() => {
+            if (ganttView.value === 'day') return 30;
+            if (ganttView.value === 'week') return 12;
+            return 5; // month
+        });
+
+        const ganttDateRange = computed(() => {
+            if (!selectedProject.value || !selectedProject.value.phases_detail) return { start: new Date(), end: new Date() };
+            const dates = [];
+            const now = new Date();
+            dates.push(now);
+            for (const phase of selectedProject.value.phases_detail) {
+                if (phase.planned_start_date) dates.push(new Date(phase.planned_start_date));
+                if (phase.planned_end_date) dates.push(new Date(phase.planned_end_date));
+                if (phase.actual_start_date) dates.push(new Date(phase.actual_start_date));
+                if (phase.actual_end_date) dates.push(new Date(phase.actual_end_date));
+                const tasks = phaseTasks.value[phase.id] || [];
+                for (const t of tasks) {
+                    if (t.start_date) dates.push(new Date(t.start_date));
+                    if (t.end_date) dates.push(new Date(t.end_date));
+                }
+            }
+            let minD = new Date(Math.min(...dates.map(d => d.getTime())));
+            let maxD = new Date(Math.max(...dates.map(d => d.getTime())));
+            // Add padding: start at beginning of month, end at end of month + 1
+            minD = new Date(minD.getFullYear(), minD.getMonth() - 1, 1);
+            maxD = new Date(maxD.getFullYear(), maxD.getMonth() + 2, 0);
+            return { start: minD, end: maxD };
+        });
+
+        const ganttDays = computed(() => {
+            const { start, end } = ganttDateRange.value;
+            const days = [];
+            const d = new Date(start);
+            while (d <= end) {
+                days.push({
+                    date: new Date(d),
+                    key: d.toISOString().slice(0, 10),
+                    day: d.getDate(),
+                    dow: d.getDay(),
+                    month: d.getMonth(),
+                    year: d.getFullYear(),
+                    isWeekend: d.getDay() === 0 || d.getDay() === 6,
+                    isMonthEnd: new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() === d.getDate()
+                });
+                d.setDate(d.getDate() + 1);
+            }
+            return days;
+        });
+
+        const ganttTotalWidth = computed(() => ganttDays.value.length * ganttDayWidth.value);
+
+        const ganttMonthHeaders = computed(() => {
+            const months = [];
+            let current = null;
+            const dw = ganttDayWidth.value;
+            for (const day of ganttDays.value) {
+                const key = day.year + '-' + String(day.month + 1).padStart(2, '0');
+                if (!current || current.key !== key) {
+                    if (current) months.push(current);
+                    const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+                    current = { key, label: day.year + '年 ' + monthNames[day.month], days: 0, width: 0 };
+                }
+                current.days++;
+                current.width = current.days * dw;
+            }
+            if (current) months.push(current);
+            return months;
+        });
+
+        const ganttSubHeaders = computed(() => {
+            const dw = ganttDayWidth.value;
+            if (ganttView.value === 'day') {
+                return ganttDays.value.map(d => ({
+                    key: d.key,
+                    label: d.day,
+                    width: dw,
+                    isWeekend: d.isWeekend
+                }));
+            }
+            // Week view: group by week
+            const weeks = [];
+            let current = null;
+            for (const day of ganttDays.value) {
+                const weekStart = new Date(day.date);
+                weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+                const wKey = weekStart.toISOString().slice(0, 10);
+                if (!current || current.key !== wKey) {
+                    if (current) weeks.push(current);
+                    current = { key: wKey, label: (day.month + 1) + '/' + day.day, days: 0, width: 0, isWeekend: false };
+                }
+                current.days++;
+                current.width = current.days * dw;
+            }
+            if (current) weeks.push(current);
+            return weeks;
+        });
+
+        const ganttGridCols = computed(() => {
+            const dw = ganttDayWidth.value;
+            return ganttDays.value.map((d, i) => ({
+                key: d.key,
+                left: i * dw,
+                width: dw,
+                isWeekend: d.isWeekend,
+                isMonthEnd: d.isMonthEnd
+            }));
+        });
+
+        const ganttTodayPosition = computed(() => {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const { start } = ganttDateRange.value;
+            const startD = new Date(start);
+            startD.setHours(0, 0, 0, 0);
+            const diffDays = Math.floor((today - startD) / 86400000);
+            if (diffDays < 0 || diffDays > ganttDays.value.length) return -1;
+            return diffDays * ganttDayWidth.value;
+        });
+
+        const ganttRows = computed(() => {
+            if (!selectedProject.value || !selectedProject.value.phases_detail) return [];
+            const rows = [];
+            for (const phase of selectedProject.value.phases_detail) {
+                const pStart = phase.planned_start_date || '';
+                const pEnd = phase.planned_end_date || '';
+                let duration = null;
+                if (pStart && pEnd) {
+                    duration = Math.ceil((new Date(pEnd) - new Date(pStart)) / 86400000) + 1;
+                }
+                rows.push({
+                    rowKey: 'phase-' + phase.id,
+                    isPhase: true,
+                    isAddRow: false,
+                    phaseId: phase.id,
+                    phaseName: phase.name,
+                    phaseObj: phase,
+                    name: '',
+                    startDate: pStart,
+                    endDate: pEnd,
+                    duration: duration ? duration + '天' : '',
+                    progress: 0,
+                    resource: '',
+                    predecessor: '',
+                    status: phase.status || 'pending',
+                    isOverdue: false
+                });
+                if (!ganttCollapsed.value[phase.id]) {
+                    const tasks = phaseTasks.value[phase.id] || [];
+                    for (const t of tasks) {
+                        let tStart = t.start_date ? t.start_date.slice(0, 10) : '';
+                        let tEnd = t.end_date ? t.end_date.slice(0, 10) : '';
+                        let tDuration = null;
+                        if (tStart && tEnd) {
+                            tDuration = Math.ceil((new Date(tEnd) - new Date(tStart)) / 86400000) + 1;
+                        }
+                        const isOverdue = tEnd && new Date(tEnd) < new Date() && t.status !== 'done';
+                        rows.push({
+                            rowKey: 'task-' + t.id,
+                            isPhase: false,
+                            isAddRow: false,
+                            phaseId: phase.id,
+                            taskId: t.id,
+                            name: t.title,
+                            startDate: tStart,
+                            endDate: tEnd,
+                            duration: tDuration ? tDuration + '天' : '',
+                            progress: t.progress || 0,
+                            resource: t.assignee_name || '',
+                            predecessor: '',
+                            status: t.status,
+                            isOverdue: isOverdue
+                        });
+                    }
+                    // Add row for adding new task
+                    rows.push({
+                        rowKey: 'add-' + phase.id,
+                        isPhase: false,
+                        isAddRow: true,
+                        phaseId: phase.id
+                    });
+                }
+            }
+            return rows;
+        });
+
+        const getGanttBarPos = (row) => {
+            if (!row.startDate || !row.endDate) return { display: 'none' };
+            const { start } = ganttDateRange.value;
+            const startD = new Date(start);
+            startD.setHours(0, 0, 0, 0);
+            const barStart = new Date(row.startDate);
+            barStart.setHours(0, 0, 0, 0);
+            const barEnd = new Date(row.endDate);
+            barEnd.setHours(0, 0, 0, 0);
+            const dw = ganttDayWidth.value;
+            const left = Math.floor((barStart - startD) / 86400000) * dw;
+            const width = Math.max(dw, (Math.floor((barEnd - barStart) / 86400000) + 1) * dw);
+            return { left: left + 'px', width: width + 'px' };
+        };
+
+        const toggleGanttCollapse = (phaseId) => {
+            ganttCollapsed.value[phaseId] = !ganttCollapsed.value[phaseId];
+            // Also select this phase for detail panel
+            if (!ganttCollapsed.value[phaseId]) {
+                const phase = selectedProject.value.phases_detail.find(p => p.id === phaseId);
+                if (phase) {
+                    ganttSelectedPhase.value = phase;
+                    if (!phaseTab.value[phaseId]) phaseTab.value[phaseId] = 'tasks';
+                }
+            }
+        };
+
+        const updatePhaseDate = async (phase, field, value) => {
+            if (field === 'planned_start') phase.planned_start_date = value;
+            if (field === 'planned_end') phase.planned_end_date = value;
+            await savePhaseInline(phase);
+        };
+
+        const updateGanttTaskField = async (row, field, value) => {
+            if (!selectedProject.value) return;
+            try {
+                const body = {};
+                body[field] = value;
+                const res = await apiRequest(`/products/${selectedProject.value.id}/tasks/${row.taskId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                if (res.ok) {
+                    // Refresh tasks for this phase
+                    const phaseObj = selectedProject.value.phases_detail.find(p => p.id === row.phaseId);
+                    if (phaseObj) await loadPhaseTasks(phaseObj);
+                }
+            } catch (e) { console.error('Update task error:', e); }
+        };
+
+        const addGanttTask = async (phaseId) => {
+            const title = ganttNewTask.value[phaseId];
+            if (!title || !title.trim()) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phaseId}/tasks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title: title.trim() })
+                });
+                if (res.ok) {
+                    ganttNewTask.value[phaseId] = '';
+                    const phase = selectedProject.value.phases_detail.find(p => p.id === phaseId);
+                    if (phase) await loadPhaseTasks(phase);
+                }
+            } catch (e) { console.error('Add gantt task error:', e); }
+        };
+
+        const syncGanttScroll = (source) => {
+            if (_syncScrolling) return;
+            _syncScrolling = true;
+            nextTick(() => {
+                if (source === 'left' && ganttTableBody.value && ganttTimelineBody.value) {
+                    ganttTimelineBody.value.scrollTop = ganttTableBody.value.scrollTop;
+                } else if (source === 'right' && ganttTimelineBody.value && ganttTableBody.value) {
+                    ganttTableBody.value.scrollTop = ganttTimelineBody.value.scrollTop;
+                    if (ganttTimelineHeader.value) {
+                        ganttTimelineHeader.value.scrollLeft = ganttTimelineBody.value.scrollLeft;
+                    }
+                }
+                _syncScrolling = false;
+            });
+        };
+
+        const onGanttScroll = () => {};
 
         const editPhase = (phase, type) => {
             editingPhase.value = phase;
@@ -3514,6 +4217,16 @@ const app = createApp({
             } else if (oldView === 'dashboard') {
                 destroyAllCharts();
             }
+            if (newView === 'gantt') {
+                nextTick(() => {
+                    // Scroll timeline to today
+                    const pos = ganttTodayPosition.value;
+                    if (pos > 0 && ganttTimelineBody.value) {
+                        const container = ganttTimelineBody.value.closest('.gantter-right');
+                        if (container) container.scrollLeft = Math.max(0, pos - 200);
+                    }
+                });
+            }
         });
 
         watch([products, tasks, approvals, sampleRequests, users], () => {
@@ -3539,6 +4252,13 @@ const app = createApp({
             newProjectName, newProjectOwner,
             // Product editing
             editingProduct, editProductForm, showPhaseDropdown,
+            // Gantter-style Gantt
+            ganttCollapsed, ganttSelectedPhase, ganttNewTask,
+            ganttTableBody, ganttTimelineBody, ganttTimelineHeader,
+            ganttRows, ganttDayWidth, ganttTotalWidth, ganttMonthHeaders, ganttSubHeaders,
+            ganttGridCols, ganttTodayPosition, ganttDateRange,
+            getGanttBarPos, toggleGanttCollapse, updatePhaseDate, updateGanttTaskField,
+            addGanttTask, syncGanttScroll, onGanttScroll, loadAllGanttData,
             handleLogin, logout, goDashboard, clearProjectSelect,
             selectProject, viewProjectGantt, viewProjectGanttByName,
             editPhase, savePhaseEdit, savePhaseInline, viewUserTasks, getUserByName, isDateInRange, isDateInMonth,

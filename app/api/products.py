@@ -218,28 +218,37 @@ def delete_phase_project(product_id: int, project_id: int, db: Session = Depends
 
 # ========== Phase Tasks ==========
 
+def _task_to_dict(t):
+    assignee_name = ""
+    if t.assignee_user:
+        assignee_name = t.assignee_user.full_name
+    return {
+        "id": t.id, "title": t.title, "description": t.description,
+        "status": t.status, "priority": t.priority, "progress": t.progress,
+        "assignee_id": t.assignee_id, "assignee_name": assignee_name,
+        "phase_id": t.phase_id, "product_id": t.product_id,
+        "start_date": t.start_date.isoformat() if t.start_date else None,
+        "end_date": t.end_date.isoformat() if t.end_date else None,
+        "created_at": t.created_at
+    }
+
 @router.get("/products/{product_id}/phases/{phase_id}/tasks")
 def get_phase_tasks(product_id: int, phase_id: int, db: Session = Depends(get_db)):
     tasks = db.query(models.Task).filter(
         models.Task.product_id == product_id,
         models.Task.phase_id == phase_id
     ).order_by(models.Task.created_at).all()
-    result = []
-    for t in tasks:
-        assignee_name = ""
-        if t.assignee_user:
-            assignee_name = t.assignee_user.full_name
-        result.append({
-            "id": t.id, "title": t.title, "description": t.description,
-            "status": t.status, "priority": t.priority, "progress": t.progress,
-            "assignee_id": t.assignee_id, "assignee_name": assignee_name,
-            "phase_id": t.phase_id, "product_id": t.product_id,
-            "created_at": t.created_at
-        })
-    return result
+    return [_task_to_dict(t) for t in tasks]
 
 @router.post("/products/{product_id}/phases/{phase_id}/tasks")
 def create_phase_task(product_id: int, phase_id: int, task_data: dict, db: Session = Depends(get_db)):
+    from datetime import datetime as dt
+    start_date = None
+    end_date = None
+    if task_data.get("start_date"):
+        start_date = dt.fromisoformat(task_data["start_date"].replace("Z", "+00:00")) if isinstance(task_data["start_date"], str) else task_data["start_date"]
+    if task_data.get("end_date"):
+        end_date = dt.fromisoformat(task_data["end_date"].replace("Z", "+00:00")) if isinstance(task_data["end_date"], str) else task_data["end_date"]
     task = models.Task(
         title=task_data.get("title", ""),
         description=task_data.get("description", ""),
@@ -247,33 +256,29 @@ def create_phase_task(product_id: int, phase_id: int, task_data: dict, db: Sessi
         phase_id=phase_id,
         assignee_id=task_data.get("assignee_id"),
         priority=task_data.get("priority", "medium"),
+        start_date=start_date,
+        end_date=end_date,
         status="todo"
     )
     db.add(task)
     db.commit()
     db.refresh(task)
-    assignee_name = ""
-    if task.assignee_user:
-        assignee_name = task.assignee_user.full_name
-    return {
-        "id": task.id, "title": task.title, "description": task.description,
-        "status": task.status, "priority": task.priority, "progress": task.progress,
-        "assignee_id": task.assignee_id, "assignee_name": assignee_name,
-        "phase_id": task.phase_id, "product_id": task.product_id,
-        "created_at": task.created_at
-    }
+    return _task_to_dict(task)
 
 @router.put("/products/{product_id}/tasks/{task_id}")
 def update_phase_task(product_id: int, task_id: int, task_update: dict, db: Session = Depends(get_db)):
+    from datetime import datetime as dt
     task = db.query(models.Task).filter(models.Task.id == task_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     for key, value in task_update.items():
         if hasattr(task, key) and value is not None:
+            if key in ("start_date", "end_date") and isinstance(value, str):
+                value = dt.fromisoformat(value.replace("Z", "+00:00"))
             setattr(task, key, value)
     db.commit()
     db.refresh(task)
-    return {"id": task.id, "status": task.status, "title": task.title}
+    return _task_to_dict(task)
 
 @router.delete("/products/{product_id}/tasks/{task_id}")
 def delete_phase_task(product_id: int, task_id: int, db: Session = Depends(get_db)):
