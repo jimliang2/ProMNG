@@ -149,6 +149,7 @@ class Task(Base):
     start_date = Column(DateTime)
     end_date = Column(DateTime)
     predecessor_id = Column(Integer, ForeignKey("tasks.id"), nullable=True)
+    sort_order = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

@@ -57,6 +57,10 @@ def migrate_db():
         if "task_id" not in col_names3:
             db.execute(text("ALTER TABLE documents ADD COLUMN task_id INTEGER REFERENCES tasks(id)"))
             db.commit()
+        # Check if sort_order column exists in tasks table
+        if "sort_order" not in col_names:
+            db.execute(text("ALTER TABLE tasks ADD COLUMN sort_order INTEGER DEFAULT 0"))
+            db.commit()
     except Exception as e:
         print(f"Migration error: {e}")
     finally:

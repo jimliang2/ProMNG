@@ -155,6 +155,9 @@
             .content {
                 padding: 24px;
             }
+            .gantt-compact .content {
+                padding: 8px 16px;
+            }
 
             .card {
                 background: white;
@@ -1025,7 +1028,20 @@
                 flex-shrink: 0;
             }
             .gt-edit-btn:hover { background: #dbeafe; }
-            .gt-task-row:hover .gt-del-btn, .gt-task-row:hover .gt-edit-btn { display: inline-block; }
+            .gt-move-btn {
+                display: none;
+                padding: 0 2px;
+                border: none;
+                background: transparent;
+                color: #6b7280;
+                cursor: pointer;
+                font-size: 9px;
+                line-height: 16px;
+                border-radius: 3px;
+                flex-shrink: 0;
+            }
+            .gt-move-btn:hover { background: #e5e7eb; color: #374151; }
+            .gt-task-row:hover .gt-del-btn, .gt-task-row:hover .gt-edit-btn, .gt-task-row:hover .gt-move-btn { display: inline-block; }
 
             .gt-res-select {
                 width: 100%;
@@ -1885,8 +1901,8 @@
                                     權限設定</div>
                             </div>
 
-                            <div class="main">
-                                <div class="topbar">
+                            <div class="main" :class="{'gantt-compact': currentView==='gantt' && selectedProject}">
+                                <div class="topbar" v-show="pageTitle">
                                     <div class="topbar-title">{{ pageTitle }}</div>
                                     <div>{{ currentUser.full_name }} <span class="badge badge-primary"
                                             style="margin-left:8px;">{{
@@ -2023,7 +2039,7 @@
                                                                 <div v-else class="card">
                                                                     <!-- Header -->
                                                                     <div
-                                                                        style="display:flex;justify-content:flex-start;align-items:center;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #e5e7eb;gap:16px;flex-wrap:wrap;">
+                                                                        style="display:flex;justify-content:flex-start;align-items:center;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;gap:12px;flex-wrap:wrap;">
                                                                         <div
                                                                             style="display:flex;align-items:center;gap:12px;">
                                                                             <button class="btn btn-secondary"
@@ -2067,7 +2083,7 @@
                                                                     </div>
 
                                                                     <!-- Legend -->
-                                                                    <div style="display:flex;gap:20px;margin-bottom:12px;padding:8px 12px;background:#f9fafb;border-radius:6px;align-items:center;flex-wrap:wrap;">
+                                                                    <div style="display:flex;gap:20px;margin-bottom:4px;padding:4px 12px;background:#f9fafb;border-radius:6px;align-items:center;flex-wrap:wrap;">
                                                                         <div style="display:flex;align-items:center;gap:5px;">
                                                                             <div style="width:18px;height:8px;background:#1e40af;border-radius:2px;"></div>
                                                                             <span style="font-size:11px;color:#475569;">階段(摘要)</span>
@@ -2149,6 +2165,8 @@
                                                                                         <div class="gt-col gt-col-num">{{ idx + 1 }}</div>
                                                                                         <div class="gt-col gt-col-name" :title="row.name">
                                                                                             <input class="gt-name-input" :value="row.name" @change="updateGanttTaskField(row, 'title', $event.target.value)" @keyup.enter="$event.target.blur()">
+                                                                                            <button class="gt-move-btn" @click="moveTask(row, -1)" title="上移">▲</button>
+                                                                                            <button class="gt-move-btn" @click="moveTask(row, 1)" title="下移">▼</button>
                                                                                             <button class="gt-edit-btn" @click="openGanttTaskEdit(row)" title="編輯任務">✏</button>
                                                                                             <button class="gt-del-btn" @click="deleteGanttTask(row)" title="刪除任務">🗑</button>
                                                                                         </div>
@@ -3394,7 +3412,7 @@ const app = createApp({
 
         const pageTitle = computed(() => {
             if (currentView.value === 'gantt' && selectedProject.value) {
-                return '甘特圖 - ' + selectedProject.value.name;
+                return '';
             }
             const titles = {
                 dashboard: '儀表板',
@@ -4389,6 +4407,26 @@ const app = createApp({
                     if (phase) await loadPhaseTasks(phase);
                 }
             } catch (e) { console.error('Delete gantt task error:', e); }
+        };
+
+        const moveTask = async (row, direction) => {
+            const tasks = phaseTasks.value[row.phaseId] || [];
+            const currentIdx = tasks.findIndex(t => t.id === row.taskId);
+            if (currentIdx < 0) return;
+            const newIdx = currentIdx + direction;
+            if (newIdx < 0 || newIdx >= tasks.length) return;
+            // Swap in local array
+            const arr = [...tasks];
+            [arr[currentIdx], arr[newIdx]] = [arr[newIdx], arr[currentIdx]];
+            phaseTasks.value[row.phaseId] = arr;
+            // Persist new order to backend
+            try {
+                await apiRequest(`/products/${selectedProject.value.id}/phases/${row.phaseId}/tasks/reorder`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({task_ids: arr.map(t => t.id)})
+                });
+            } catch (e) { console.error('Reorder error:', e); }
         };
 
         // --- Bar drag to resize/move ---
@@ -5649,7 +5687,7 @@ const app = createApp({
             ganttRows, ganttDayWidth, ganttTotalWidth, ganttMonthHeaders, ganttSubHeaders,
             ganttGridCols, ganttTodayPosition, ganttDateRange,
             getGanttBarPos, toggleGanttCollapse, updatePhaseDate, updateGanttTaskField,
-            addGanttTask, deleteGanttTask, syncGanttScroll, onGanttScroll, loadAllGanttData,
+            addGanttTask, deleteGanttTask, moveTask, syncGanttScroll, onGanttScroll, loadAllGanttData,
             ganttDrag, ganttDragPreview, startBarDrag, ganttDependencies, getPredCandidates,
             handleLogin, logout, goDashboard, clearProjectSelect,
             selectProject, viewProjectGantt, viewProjectGanttByName,

@@ -300,6 +300,7 @@ def _task_to_dict(t):
         "start_date": t.start_date.isoformat() if t.start_date else None,
         "end_date": t.end_date.isoformat() if t.end_date else None,
         "predecessor_id": t.predecessor_id,
+        "sort_order": t.sort_order or 0,
         "created_at": t.created_at
     }
 
@@ -308,7 +309,7 @@ def get_phase_tasks(product_id: int, phase_id: int, db: Session = Depends(get_db
     tasks = db.query(models.Task).filter(
         models.Task.product_id == product_id,
         models.Task.phase_id == phase_id
-    ).order_by(models.Task.created_at).all()
+    ).order_by(models.Task.sort_order, models.Task.created_at).all()
     return [_task_to_dict(t) for t in tasks]
 
 @router.post("/products/{product_id}/phases/{phase_id}/tasks")
@@ -320,6 +321,11 @@ def create_phase_task(product_id: int, phase_id: int, task_data: dict, db: Sessi
         start_date = dt.fromisoformat(task_data["start_date"].replace("Z", "+00:00")) if isinstance(task_data["start_date"], str) else task_data["start_date"]
     if task_data.get("end_date"):
         end_date = dt.fromisoformat(task_data["end_date"].replace("Z", "+00:00")) if isinstance(task_data["end_date"], str) else task_data["end_date"]
+    # Auto-assign sort_order as next in sequence
+    max_order = db.query(models.Task).filter(
+        models.Task.product_id == product_id,
+        models.Task.phase_id == phase_id
+    ).count()
     task = models.Task(
         title=task_data.get("title", ""),
         description=task_data.get("description", ""),
@@ -329,7 +335,8 @@ def create_phase_task(product_id: int, phase_id: int, task_data: dict, db: Sessi
         priority=task_data.get("priority", "medium"),
         start_date=start_date,
         end_date=end_date,
-        status="todo"
+        status="todo",
+        sort_order=max_order
     )
     db.add(task)
     db.commit()
@@ -371,6 +378,17 @@ def delete_phase_task(product_id: int, task_id: int, db: Session = Depends(get_d
     db.delete(task)
     db.commit()
     return {"message": "Task deleted"}
+
+@router.put("/products/{product_id}/phases/{phase_id}/tasks/reorder")
+def reorder_phase_tasks(product_id: int, phase_id: int, order_data: dict, db: Session = Depends(get_db)):
+    """Reorder tasks within a phase. order_data = {"task_ids": [id1, id2, ...]}"""
+    task_ids = order_data.get("task_ids", [])
+    for idx, tid in enumerate(task_ids):
+        task = db.query(models.Task).filter(models.Task.id == tid).first()
+        if task:
+            task.sort_order = idx
+    db.commit()
+    return {"message": "Reordered"}
 
 
 # ========== Phase Meetings ==========
