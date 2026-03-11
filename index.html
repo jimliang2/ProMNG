@@ -1928,12 +1928,8 @@
                                 <div class="nav-item" :class="{active:currentView==='customers'}"
                                     @click="currentView='customers'">客戶管理
                                 </div>
-                                <div v-if="isAdmin" class="nav-item" :class="{active:currentView==='users'}"
-                                    @click="currentView='users'">
-                                    使用者管理</div>
-                                <div v-if="isAdmin" class="nav-item" :class="{active:currentView==='permissions'}"
-                                    @click="currentView='permissions'">
-                                    權限設定</div>
+                                <div v-if="isAdmin" class="nav-item" :class="{active:currentView==='admin'}"
+                                    @click="currentView='admin'">系統管理</div>
                             </div>
 
                             <div class="main" :class="{'gantt-compact': currentView==='gantt' && selectedProject}">
@@ -3013,12 +3009,11 @@
                                                                                     </div>
                                                                                 </div>
 
-                                                                                <!-- Users -->
-                                                                                <div v-if="currentView==='users'">
+                                                                                <!-- System Admin: Users + Permissions -->
+                                                                                <div v-if="currentView==='admin'">
                                                                                     <div class="card">
                                                                                         <div class="card-header">
-                                                                                            <div class="card-title">
-                                                                                                使用者管理</div>
+                                                                                            <div class="card-title">使用者管理</div>
                                                                                             <button class="btn btn-primary" @click="openUserModal()">+ 新增</button>
                                                                                         </div>
                                                                                         <table class="data-table">
@@ -3049,16 +3044,10 @@
                                                                                             </tbody>
                                                                                         </table>
                                                                                     </div>
-                                                                                </div>
-
-                                                                                <!-- Permissions -->
-                                                                                <div v-if="currentView==='permissions'">
-                                                                                    <div class="card" v-if="isAdmin">
+                                                                                    <div class="card" style="margin-top:20px;">
                                                                                         <div class="card-header">
-                                                                                            <div class="card-title">
-                                                                                                權限設定</div><button
-                                                                                                class="btn btn-primary"
-                                                                                                @click="savePermissions">儲存</button>
+                                                                                            <div class="card-title">角色權限矩陣</div>
+                                                                                            <button class="btn btn-primary" @click="savePermissions">儲存</button>
                                                                                         </div>
                                                                                         <table class="data-table">
                                                                                             <thead>
@@ -3071,33 +3060,15 @@
                                                                                                 </tr>
                                                                                             </thead>
                                                                                             <tbody>
-                                                                                                <tr v-for="p in permissions"
-                                                                                                    :key="p.feature">
-                                                                                                    <td>{{ p.feature }}
-                                                                                                    </td>
-                                                                                                    <td><input
-                                                                                                            type="checkbox"
-                                                                                                            v-model="p.admin">
-                                                                                                    </td>
-                                                                                                    <td><input
-                                                                                                            type="checkbox"
-                                                                                                            v-model="p.pm">
-                                                                                                    </td>
-                                                                                                    <td><input
-                                                                                                            type="checkbox"
-                                                                                                            v-model="p.engineer">
-                                                                                                    </td>
-                                                                                                    <td><input
-                                                                                                            type="checkbox"
-                                                                                                            v-model="p.member">
-                                                                                                    </td>
+                                                                                                <tr v-for="p in permissions" :key="p.feature">
+                                                                                                    <td>{{ p.feature }}</td>
+                                                                                                    <td><input type="checkbox" v-model="p.admin"></td>
+                                                                                                    <td><input type="checkbox" v-model="p.pm"></td>
+                                                                                                    <td><input type="checkbox" v-model="p.engineer"></td>
+                                                                                                    <td><input type="checkbox" v-model="p.member"></td>
                                                                                                 </tr>
                                                                                             </tbody>
                                                                                         </table>
-                                                                                    </div>
-                                                                                    <div v-else class="card">
-                                                                                        <p style="color:#666;">
-                                                                                            僅系統管理員可修改權限設定。</p>
                                                                                     </div>
                                                                                 </div>
                                                                             </div>
@@ -3895,8 +3866,7 @@ const app = createApp({
                 userTasks: '人員工作量',
                 approvals: '簽核審批',
                 customers: '客戶管理',
-                users: '使用者管理',
-                permissions: '權限設定'
+                admin: '系統管理'
             };
             return titles[currentView.value] || 'ProMNG';
         });
