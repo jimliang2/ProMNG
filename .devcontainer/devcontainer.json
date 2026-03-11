@@ -1,7 +1,7 @@
 {
     "name": "ProMNG",
     "image": "mcr.microsoft.com/devcontainers/python:3.11",
-    "postCreateCommand": "pip install fastapi uvicorn sqlalchemy bcrypt pyjwt",
+    "postCreateCommand": "pip install -r requirements.txt",
     "postStartCommand": "python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 &",
     "forwardPorts": [8000],
     "portsAttributes": {
@@ -9,5 +9,11 @@
             "label": "ProMNG App",
             "onAutoForward": "openBrowser"
         }
+    },
+    "mounts": [
+        "source=promng-uploads,target=/data/uploads,type=volume"
+    ],
+    "containerEnv": {
+        "UPLOAD_DIR": "/data/uploads"
     }
 }
