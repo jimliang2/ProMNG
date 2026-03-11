@@ -1,0 +1,342 @@
+﻿from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from typing import List
+
+from app.core.database import get_db
+from app.models import models
+from app.schemas import schemas
+
+router = APIRouter()
+
+def _build_product_response(p, db: Session) -> dict:
+    phases = db.query(models.ProductPhaseRecord).filter(models.ProductPhaseRecord.product_id == p.id).all()
+    phases_list = [ph.phase for ph in phases]
+    phases_detail = []
+    for ph in phases:
+        phases_detail.append({
+            "id": ph.id,
+            "name": ph.phase,
+            "planned_start_date": ph.planned_start,
+            "planned_end_date": ph.planned_end,
+            "actual_start_date": ph.actual_start,
+            "actual_end_date": ph.actual_end,
+            "content": ph.content
+        })
+    return {
+        "id": p.id,
+        "name": p.name,
+        "type": p.type,
+        "description": p.description,
+        "status": p.status,
+        "planned_progress": p.planned_progress,
+        "actual_progress": p.actual_progress,
+        "planned": p.planned_progress,
+        "actual": p.actual_progress,
+        "start_date": p.start_date,
+        "end_date": p.end_date,
+        "created_at": p.created_at,
+        "phases": phases_list,
+        "phases_detail": phases_detail
+    }
+
+@router.get("/products", response_model=List[schemas.ProductResponse])
+def get_products(db: Session = Depends(get_db)):
+    products = db.query(models.Product).all()
+    return [_build_product_response(p, db) for p in products]
+
+@router.post("/products", response_model=schemas.ProductResponse)
+def create_product(product: schemas.ProductCreate, db: Session = Depends(get_db)):
+    db_product = models.Product(**product.model_dump())
+    db.add(db_product)
+    db.flush()
+    # Auto-create P0 phase for new product
+    p0 = models.ProductPhaseRecord(
+        product_id=db_product.id,
+        phase="P0",
+        status="pending"
+    )
+    db.add(p0)
+    db.commit()
+    db.refresh(db_product)
+    return _build_product_response(db_product, db)
+
+@router.put("/products/{product_id}", response_model=schemas.ProductResponse)
+def update_product(product_id: int, product_update: schemas.ProductUpdate, db: Session = Depends(get_db)):
+    product = db.query(models.Product).filter(models.Product.id == product_id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    for key, value in product_update.model_dump(exclude_unset=True).items():
+        setattr(product, key, value)
+    db.commit()
+    db.refresh(product)
+    return _build_product_response(product, db)
+
+@router.delete("/products/{product_id}")
+def delete_product(product_id: int, db: Session = Depends(get_db)):
+    product = db.query(models.Product).filter(models.Product.id == product_id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    db.delete(product)
+    db.commit()
+    return {"message": "Product deleted"}
+
+@router.post("/products/{product_id}/phases", response_model=schemas.ProductPhaseSchema)
+def create_product_phase(product_id: int, phase: schemas.ProductPhaseCreate, db: Session = Depends(get_db)):
+    phase_data = phase.model_dump()
+    phase_data['product_id'] = product_id
+    db_phase = models.ProductPhaseRecord(**phase_data)
+    db.add(db_phase)
+    db.commit()
+    db.refresh(db_phase)
+    return db_phase
+
+@router.delete("/products/{product_id}/phases/{phase_id}")
+def delete_product_phase(product_id: int, phase_id: int, db: Session = Depends(get_db)):
+    phase = db.query(models.ProductPhaseRecord).filter(
+        models.ProductPhaseRecord.id == phase_id,
+        models.ProductPhaseRecord.product_id == product_id
+    ).first()
+    if not phase:
+        raise HTTPException(status_code=404, detail="Phase not found")
+    # Delete related tasks, meetings, and projects
+    db.query(models.Task).filter(models.Task.phase_id == phase_id).delete()
+    db.query(models.PhaseMeeting).filter(models.PhaseMeeting.phase_id == phase_id).delete()
+    db.query(models.Project).filter(models.Project.phase_id == phase_id).delete()
+    db.delete(phase)
+    db.commit()
+    return {"message": "Phase deleted"}
+
+
+@router.put("/products/{product_id}/phases/{phase_id}", response_model=schemas.ProductPhaseSchema)
+def update_product_phase(product_id: int, phase_id: int, phase_update: dict, db: Session = Depends(get_db)):
+    phase = db.query(models.ProductPhaseRecord).filter(
+        models.ProductPhaseRecord.id == phase_id,
+        models.ProductPhaseRecord.product_id == product_id
+    ).first()
+    if not phase:
+        raise HTTPException(status_code=404, detail="Phase not found")
+
+    mapping = {
+        "planned_start_date": "planned_start",
+        "planned_end_date": "planned_end",
+        "actual_start_date": "actual_start",
+        "actual_end_date": "actual_end",
+        "content": "content"
+    }
+
+    for key, value in phase_update.items():
+        db_key = mapping.get(key, key)
+        if hasattr(phase, db_key) and value is not None:
+            setattr(phase, db_key, value)
+
+    db.commit()
+    db.refresh(phase)
+    return phase
+
+
+# ========== Phase Projects ==========
+
+@router.get("/products/{product_id}/phases/{phase_id}/projects")
+def get_phase_projects(product_id: int, phase_id: int, db: Session = Depends(get_db)):
+    projects = db.query(models.Project).filter(
+        models.Project.product_id == product_id,
+        models.Project.phase_id == phase_id
+    ).order_by(models.Project.created_at).all()
+    result = []
+    for p in projects:
+        owner_name = ""
+        if p.owner_user:
+            owner_name = p.owner_user.full_name
+        result.append({
+            "id": p.id, "name": p.name, "description": p.description,
+            "status": p.status, "progress": p.progress,
+            "owner_id": p.owner_id, "owner_name": owner_name,
+            "phase_id": p.phase_id, "product_id": p.product_id,
+            "start_date": str(p.start_date) if p.start_date else None,
+            "end_date": str(p.end_date) if p.end_date else None,
+            "created_at": p.created_at
+        })
+    return result
+
+@router.post("/products/{product_id}/phases/{phase_id}/projects")
+def create_phase_project(product_id: int, phase_id: int, project_data: dict, db: Session = Depends(get_db)):
+    project = models.Project(
+        name=project_data.get("name", ""),
+        description=project_data.get("description", ""),
+        product_id=product_id,
+        phase_id=phase_id,
+        owner_id=project_data.get("owner_id"),
+        status="planning"
+    )
+    db.add(project)
+    db.commit()
+    db.refresh(project)
+    owner_name = ""
+    if project.owner_user:
+        owner_name = project.owner_user.full_name
+    return {
+        "id": project.id, "name": project.name, "description": project.description,
+        "status": project.status, "progress": project.progress,
+        "owner_id": project.owner_id, "owner_name": owner_name,
+        "phase_id": project.phase_id, "product_id": project.product_id,
+        "start_date": str(project.start_date) if project.start_date else None,
+        "end_date": str(project.end_date) if project.end_date else None,
+        "created_at": project.created_at
+    }
+
+@router.put("/products/{product_id}/projects/{project_id}")
+def update_phase_project(product_id: int, project_id: int, project_update: dict, db: Session = Depends(get_db)):
+    project = db.query(models.Project).filter(models.Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    for key, value in project_update.items():
+        if hasattr(project, key) and value is not None:
+            setattr(project, key, value)
+    db.commit()
+    db.refresh(project)
+    return {"id": project.id, "status": project.status, "name": project.name}
+
+@router.delete("/products/{product_id}/projects/{project_id}")
+def delete_phase_project(product_id: int, project_id: int, db: Session = Depends(get_db)):
+    project = db.query(models.Project).filter(models.Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    db.delete(project)
+    db.commit()
+    return {"message": "Project deleted"}
+
+
+# ========== Phase Tasks ==========
+
+@router.get("/products/{product_id}/phases/{phase_id}/tasks")
+def get_phase_tasks(product_id: int, phase_id: int, db: Session = Depends(get_db)):
+    tasks = db.query(models.Task).filter(
+        models.Task.product_id == product_id,
+        models.Task.phase_id == phase_id
+    ).order_by(models.Task.created_at).all()
+    result = []
+    for t in tasks:
+        assignee_name = ""
+        if t.assignee_user:
+            assignee_name = t.assignee_user.full_name
+        result.append({
+            "id": t.id, "title": t.title, "description": t.description,
+            "status": t.status, "priority": t.priority, "progress": t.progress,
+            "assignee_id": t.assignee_id, "assignee_name": assignee_name,
+            "phase_id": t.phase_id, "product_id": t.product_id,
+            "created_at": t.created_at
+        })
+    return result
+
+@router.post("/products/{product_id}/phases/{phase_id}/tasks")
+def create_phase_task(product_id: int, phase_id: int, task_data: dict, db: Session = Depends(get_db)):
+    task = models.Task(
+        title=task_data.get("title", ""),
+        description=task_data.get("description", ""),
+        product_id=product_id,
+        phase_id=phase_id,
+        assignee_id=task_data.get("assignee_id"),
+        priority=task_data.get("priority", "medium"),
+        status="todo"
+    )
+    db.add(task)
+    db.commit()
+    db.refresh(task)
+    assignee_name = ""
+    if task.assignee_user:
+        assignee_name = task.assignee_user.full_name
+    return {
+        "id": task.id, "title": task.title, "description": task.description,
+        "status": task.status, "priority": task.priority, "progress": task.progress,
+        "assignee_id": task.assignee_id, "assignee_name": assignee_name,
+        "phase_id": task.phase_id, "product_id": task.product_id,
+        "created_at": task.created_at
+    }
+
+@router.put("/products/{product_id}/tasks/{task_id}")
+def update_phase_task(product_id: int, task_id: int, task_update: dict, db: Session = Depends(get_db)):
+    task = db.query(models.Task).filter(models.Task.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    for key, value in task_update.items():
+        if hasattr(task, key) and value is not None:
+            setattr(task, key, value)
+    db.commit()
+    db.refresh(task)
+    return {"id": task.id, "status": task.status, "title": task.title}
+
+@router.delete("/products/{product_id}/tasks/{task_id}")
+def delete_phase_task(product_id: int, task_id: int, db: Session = Depends(get_db)):
+    task = db.query(models.Task).filter(models.Task.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    db.delete(task)
+    db.commit()
+    return {"message": "Task deleted"}
+
+
+# ========== Phase Meetings ==========
+
+@router.get("/products/{product_id}/phases/{phase_id}/meetings")
+def get_phase_meetings(product_id: int, phase_id: int, db: Session = Depends(get_db)):
+    meetings = db.query(models.PhaseMeeting).filter(
+        models.PhaseMeeting.product_id == product_id,
+        models.PhaseMeeting.phase_id == phase_id
+    ).order_by(models.PhaseMeeting.meeting_date).all()
+    return [{
+        "id": m.id, "title": m.title, "description": m.description,
+        "meeting_date": m.meeting_date, "meeting_time": m.meeting_time,
+        "location": m.location, "attendees": m.attendees,
+        "status": m.status, "notes": m.notes,
+        "phase_id": m.phase_id, "product_id": m.product_id,
+        "created_at": m.created_at
+    } for m in meetings]
+
+@router.post("/products/{product_id}/phases/{phase_id}/meetings")
+def create_phase_meeting(product_id: int, phase_id: int, meeting_data: dict, db: Session = Depends(get_db)):
+    meeting = models.PhaseMeeting(
+        phase_id=phase_id,
+        product_id=product_id,
+        title=meeting_data.get("title", ""),
+        description=meeting_data.get("description", ""),
+        meeting_date=meeting_data.get("meeting_date", ""),
+        meeting_time=meeting_data.get("meeting_time", ""),
+        location=meeting_data.get("location", ""),
+        attendees=meeting_data.get("attendees", ""),
+        status="scheduled"
+    )
+    db.add(meeting)
+    db.commit()
+    db.refresh(meeting)
+    return {
+        "id": meeting.id, "title": meeting.title, "description": meeting.description,
+        "meeting_date": meeting.meeting_date, "meeting_time": meeting.meeting_time,
+        "location": meeting.location, "attendees": meeting.attendees,
+        "status": meeting.status, "notes": meeting.notes,
+        "phase_id": meeting.phase_id, "product_id": meeting.product_id,
+        "created_at": meeting.created_at
+    }
+
+@router.put("/products/{product_id}/meetings/{meeting_id}")
+def update_phase_meeting(product_id: int, meeting_id: int, meeting_update: dict, db: Session = Depends(get_db)):
+    meeting = db.query(models.PhaseMeeting).filter(models.PhaseMeeting.id == meeting_id).first()
+    if not meeting:
+        raise HTTPException(status_code=404, detail="Meeting not found")
+    for key, value in meeting_update.items():
+        if hasattr(meeting, key) and value is not None:
+            setattr(meeting, key, value)
+    db.commit()
+    db.refresh(meeting)
+    return {"id": meeting.id, "status": meeting.status, "title": meeting.title}
+
+@router.delete("/products/{product_id}/meetings/{meeting_id}")
+def delete_phase_meeting(product_id: int, meeting_id: int, db: Session = Depends(get_db)):
+    meeting = db.query(models.PhaseMeeting).filter(models.PhaseMeeting.id == meeting_id).first()
+    if not meeting:
+        raise HTTPException(status_code=404, detail="Meeting not found")
+    db.delete(meeting)
+    db.commit()
+    return {"message": "Meeting deleted"}
+
+

@@ -1,0 +1,3576 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProMNG</title>
+        <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+        <script src="https://unpkg.com/element-plus"></script>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+        <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: 'Microsoft JhengHei', Arial, sans-serif;
+                background: #f5f7fa;
+                min-height: 100vh;
+            }
+
+            #app {
+                display: flex;
+                min-height: 100vh;
+            }
+
+            .login-page {
+                position: fixed;
+                inset: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+                z-index: 9999;
+            }
+
+            .login-box {
+                background: white;
+                padding: 48px;
+                border-radius: 16px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+                width: 420px;
+            }
+
+            .login-title {
+                font-size: 28px;
+                font-weight: bold;
+                text-align: center;
+                color: #1e3a5f;
+                margin-bottom: 8px;
+            }
+
+            .login-sub {
+                text-align: center;
+                color: #666;
+                margin-bottom: 32px;
+            }
+
+            .form-input {
+                width: 100%;
+                padding: 14px;
+                border: 2px solid #e0e0e0;
+                border-radius: 8px;
+                font-size: 14px;
+                margin-bottom: 16px;
+            }
+
+            .form-input:focus {
+                outline: none;
+                border-color: #1e40af;
+            }
+
+            .btn-login {
+                width: 100%;
+                padding: 14px;
+                background: #1e40af;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                font-size: 16px;
+                font-weight: bold;
+                cursor: pointer;
+            }
+
+            .btn-login:hover {
+                background: #1e3a8a;
+            }
+
+            .sidebar {
+                width: 240px;
+                background: white;
+                border-right: 1px solid #e5e7eb;
+                position: fixed;
+                height: 100vh;
+            }
+
+            .sidebar-header {
+                padding: 20px;
+                background: #1e40af;
+                color: white;
+            }
+
+            .sidebar-title {
+                font-size: 20px;
+                font-weight: bold;
+            }
+
+            .sidebar-sub {
+                font-size: 12px;
+                opacity: 0.8;
+            }
+
+            .nav-item {
+                padding: 14px 20px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                color: #4b5563;
+                transition: 0.2s;
+            }
+
+            .nav-item:hover {
+                background: #f3f4f6;
+            }
+
+            .nav-item.active {
+                background: #1e40af;
+                color: white;
+            }
+
+            .main {
+                flex: 1;
+                margin-left: 240px;
+                min-height: 100vh;
+            }
+
+            .topbar {
+                background: white;
+                padding: 16px 24px;
+                border-bottom: 1px solid #e5e7eb;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .topbar-title {
+                font-size: 20px;
+                font-weight: 600;
+            }
+
+            .content {
+                padding: 24px;
+            }
+
+            .card {
+                background: white;
+                border-radius: 12px;
+                padding: 24px;
+                margin-bottom: 24px;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            }
+
+            .card-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+            }
+
+            .card-title {
+                font-size: 16px;
+                font-weight: 600;
+            }
+
+            .stats-grid {
+                display: grid;
+                grid-template-columns: repeat(6, 1fr);
+                gap: 16px;
+                margin-bottom: 24px;
+            }
+
+            .stat-card {
+                background: white;
+                border-radius: 12px;
+                padding: 20px;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+                position: relative;
+            }
+
+            .stat-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                border-radius: 12px 12px 0 0;
+            }
+
+            .stat-card.blue::before {
+                background: #1e40af;
+            }
+
+            .stat-card.green::before {
+                background: #059669;
+            }
+
+            .stat-card.orange::before {
+                background: #d97706;
+            }
+
+            .stat-card.red::before {
+                background: #dc2626;
+            }
+
+            .stat-card.purple::before {
+                background: #7c3aed;
+            }
+
+            .stat-value {
+                font-size: 28px;
+                font-weight: bold;
+                color: #1f2937;
+            }
+
+            .stat-label {
+                font-size: 13px;
+                color: #6b7280;
+                margin-top: 4px;
+            }
+
+            .data-table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            .data-table th {
+                padding: 12px;
+                text-align: left;
+                font-weight: 600;
+                color: #6b7280;
+                font-size: 12px;
+                background: #f9fafb;
+                border-bottom: 1px solid #e5e7eb;
+            }
+
+            .data-table td {
+                padding: 14px;
+                border-bottom: 1px solid #e5e7eb;
+                vertical-align: top;
+            }
+
+            .data-table tr:hover {
+                background: #f9fafb;
+            }
+
+            /* ---- Dashboard Charts ---- */
+            .dashboard-charts-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 24px;
+                margin-bottom: 24px;
+            }
+            .chart-card {
+                background: white;
+                border-radius: 12px;
+                padding: 24px;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            }
+            .chart-card.full-width {
+                grid-column: 1 / -1;
+            }
+            .chart-card-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 16px;
+            }
+            .chart-card-title {
+                font-size: 15px;
+                font-weight: 600;
+                color: #1f2937;
+            }
+            .chart-card-subtitle {
+                font-size: 12px;
+                color: #9ca3af;
+                margin-top: 2px;
+            }
+            .chart-container {
+                position: relative;
+                width: 100%;
+                height: 280px;
+            }
+            .chart-card.full-width .chart-container {
+                height: 320px;
+            }
+            .stat-card {
+                transition: transform 0.15s ease, box-shadow 0.15s ease;
+            }
+            .stat-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            }
+            .stat-trend {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                font-size: 12px;
+                margin-top: 6px;
+                padding: 2px 8px;
+                border-radius: 12px;
+            }
+            .stat-trend.up { background: #d1fae5; color: #065f46; }
+            .stat-trend.down { background: #fee2e2; color: #991b1b; }
+            .stat-trend.neutral { background: #f3f4f6; color: #6b7280; }
+            @media (max-width: 1200px) {
+                .dashboard-charts-grid { grid-template-columns: 1fr; }
+                .stats-grid { grid-template-columns: repeat(3, 1fr); }
+            }
+            @media (max-width: 768px) {
+                .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            }
+
+            .btn {
+                padding: 8px 16px;
+                border-radius: 6px;
+                cursor: pointer;
+                border: none;
+                font-weight: 500;
+                font-size: 13px;
+            }
+
+            .btn-primary {
+                background: #1e40af;
+                color: white;
+            }
+
+            .btn-secondary {
+                background: white;
+                border: 1px solid #d1d5db;
+                color: #374151;
+            }
+
+            .btn-danger {
+                background: #dc2626;
+                color: white;
+            }
+
+            .btn-sm {
+                padding: 4px 8px;
+                font-size: 11px;
+            }
+
+            .btn-link {
+                background: none;
+                border: none;
+                color: #1e40af;
+                text-decoration: underline;
+                padding: 0;
+                cursor: pointer;
+            }
+
+            .badge {
+                padding: 4px 10px;
+                border-radius: 20px;
+                font-size: 12px;
+                font-weight: 500;
+            }
+
+            .badge-primary {
+                background: #dbeafe;
+                color: #1e40af;
+            }
+
+            .badge-success {
+                background: #d1fae5;
+                color: #065f46;
+            }
+
+            .badge-warning {
+                background: #fef3c7;
+                color: #92400e;
+            }
+
+            .badge-danger {
+                background: #fee2e2;
+                color: #991b1b;
+            }
+
+            .progress-bar {
+                height: 8px;
+                background: #e5e7eb;
+                border-radius: 4px;
+                overflow: hidden;
+            }
+
+            .progress-fill {
+                height: 100%;
+                border-radius: 4px;
+            }
+
+            .phase-tag {
+                display: inline-block;
+                padding: 3px 8px;
+                border-radius: 4px;
+                font-size: 11px;
+                font-weight: 600;
+                margin-right: 4px;
+            }
+
+            .phase-p0 {
+                background: #fef3c7;
+                color: #92400e;
+            }
+
+            .phase-c0 {
+                background: #dbeafe;
+                color: #1e40af;
+            }
+
+            .phase-p1 {
+                background: #d1fae5;
+                color: #065f46;
+            }
+
+            .phase-c1 {
+                background: #e0e7ff;
+                color: #3730a3;
+            }
+
+            .phase-p2 {
+                background: #fce7f3;
+                color: #9d174d;
+            }
+
+            .phase-c2 {
+                background: #cffafe;
+                color: #155e75;
+            }
+
+            .phase-p3 {
+                background: #ede9fe;
+                color: #5b21b6;
+            }
+
+            .phase-mp {
+                background: #1f2937;
+                color: white;
+            }
+
+            .gantt-wrapper {
+                overflow-x: auto;
+            }
+
+            .gantt-table {
+                border-collapse: collapse;
+                min-width: 900px;
+            }
+
+            .gantt-table th {
+                padding: 10px 8px;
+                background: #f3f4f6;
+                font-size: 11px;
+                text-align: center;
+                border: 1px solid #e5e7eb;
+            }
+
+            .gantt-table td {
+                padding: 8px;
+                border: 1px solid #e5e7eb;
+                height: 36px;
+                position: relative;
+            }
+
+            .gantt-bar {
+                position: absolute;
+                height: 12px;
+                border-radius: 3px;
+                top: 4px;
+                cursor: pointer;
+            }
+
+            .gantt-bar:hover {
+                filter: brightness(0.9);
+            }
+
+            .gantt-container {
+                background: white;
+                border-radius: 12px;
+                overflow: hidden;
+            }
+
+            .gantt-toolbar {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 16px 20px;
+                background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+                border-bottom: 1px solid #e2e8f0;
+            }
+
+            .gantt-title {
+                font-size: 18px;
+                font-weight: 600;
+                color: #1e293b;
+            }
+
+            .gantt-view-btns {
+                display: flex;
+                gap: 4px;
+                background: #e2e8f0;
+                padding: 4px;
+                border-radius: 8px;
+            }
+
+            .gantt-view-btn {
+                padding: 8px 16px;
+                border: none;
+                background: transparent;
+                cursor: pointer;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 500;
+                color: #64748b;
+                transition: all 0.2s;
+            }
+
+            .gantt-view-btn:hover {
+                color: #1e40af;
+            }
+
+            .gantt-view-btn.active {
+                background: white;
+                color: #1e40af;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            }
+
+            .gantt-body {
+                display: flex;
+            }
+
+            .gantt-sidebar {
+                width: 280px;
+                min-width: 280px;
+                border-right: 2px solid #e2e8f0;
+                background: #f8fafc;
+            }
+
+            .gantt-sidebar-header {
+                padding: 12px 16px;
+                font-weight: 600;
+                color: #475569;
+                font-size: 12px;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                background: #f1f5f9;
+                border-bottom: 1px solid #e2e8f0;
+            }
+
+            .gantt-sidebar-row {
+                display: flex;
+                align-items: center;
+                padding: 12px 16px;
+                border-bottom: 1px solid #f1f5f9;
+                height: 56px;
+            }
+
+            .gantt-sidebar-row:hover {
+                background: #f1f5f9;
+            }
+
+            .gantt-sidebar-phase {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .gantt-timeline {
+                flex: 1;
+                overflow-x: auto;
+            }
+
+            .gantt-header {
+                display: flex;
+                background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+                border-bottom: 2px solid #e2e8f0;
+                position: sticky;
+                top: 0;
+                z-index: 10;
+            }
+
+            .gantt-header-month {
+                flex: 1;
+                min-width: 60px;
+                text-align: center;
+                padding: 8px 4px;
+                border-right: 1px solid #e2e8f0;
+                font-size: 12px;
+                font-weight: 600;
+                color: #475569;
+            }
+
+            .gantt-header-month.weekend {
+                background: #fef2f2;
+            }
+
+            .gantt-header-month.today {
+                background: #dbeafe;
+                color: #1e40af;
+            }
+
+            .gantt-header-week {
+                flex: 1;
+                min-width: 40px;
+                text-align: center;
+                padding: 8px 4px;
+                border-right: 1px solid #e2e8f0;
+                font-size: 11px;
+                color: #64748b;
+            }
+
+            .gantt-header-day {
+                flex: 1;
+                min-width: 28px;
+                text-align: center;
+                padding: 6px 2px;
+                border-right: 1px solid #f1f5f9;
+                font-size: 10px;
+                color: #94a3b8;
+            }
+
+            .gantt-header-day.weekend {
+                background: #fef2f2;
+            }
+
+            .gantt-header-day.today {
+                background: #dbeafe;
+                color: #1e40af;
+                font-weight: 600;
+            }
+
+            .gantt-rows {
+                position: relative;
+            }
+
+            .gantt-row {
+                display: flex;
+                border-bottom: 1px solid #f1f5f9;
+                min-height: 56px;
+                align-items: center;
+            }
+
+            .gantt-row:hover {
+                background: #f8fafc;
+            }
+
+            .gantt-cell {
+                flex: 1;
+                min-width: 60px;
+                height: 100%;
+                border-right: 1px solid #f1f5f9;
+                position: relative;
+            }
+
+            .gantt-cell.weekend {
+                background: #fefafafa;
+            }
+
+            .gantt-cell.today {
+                background: #eff6ff;
+            }
+
+            .gantt-bar {
+                position: absolute;
+                height: 24px;
+                border-radius: 6px;
+                cursor: pointer;
+                transition: all 0.2s;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+                z-index: 5;
+            }
+
+            .gantt-bar:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            }
+
+            .gantt-bar-planned {
+                background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+            }
+
+            .gantt-bar-actual {
+                background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            }
+
+            .gantt-bar-delay {
+                background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            }
+
+            .gantt-bar-completed {
+                background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            }
+
+            .gantt-bar-label {
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+                left: 8px;
+                font-size: 11px;
+                font-weight: 500;
+                color: white;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: calc(100% - 16px);
+            }
+
+            .gantt-today-line {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                background: #ef4444;
+                z-index: 15;
+            }
+
+            .gantt-today-line::before {
+                content: '今天';
+                position: absolute;
+                top: -20px;
+                left: 50%;
+                transform: translateX(-50%);
+                font-size: 10px;
+                color: #ef4444;
+                font-weight: 600;
+                white-space: nowrap;
+            }
+
+            .gantt-legend-bar {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 12px;
+                color: #64748b;
+            }
+
+            .gantt-legend-color {
+                width: 24px;
+                height: 12px;
+                border-radius: 3px;
+            }
+
+            .gantt-tooltip {
+                position: fixed;
+                background: #1e293b;
+                color: white;
+                padding: 12px 16px;
+                border-radius: 8px;
+                font-size: 12px;
+                z-index: 100;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+                max-width: 250px;
+            }
+
+            .gantt-tooltip-title {
+                font-weight: 600;
+                margin-bottom: 8px;
+                font-size: 14px;
+            }
+
+            .gantt-tooltip-row {
+                display: flex;
+                justify-content: space-between;
+                gap: 16px;
+                margin-bottom: 4px;
+            }
+
+            .gantt-tooltip-label {
+                color: #94a3b8;
+            }
+
+            .gantt-tooltip-value {
+                font-weight: 500;
+            }
+
+            .gantt-sidebar-labels {
+                padding: 12px 16px;
+                border-bottom: 1px solid #e2e8f0;
+            }
+
+            .gantt-sidebar-label {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 8px;
+                font-size: 12px;
+                color: #64748b;
+            }
+
+            /* Old styles - keeping for compatibility */
+            .gantt-bar-planned-old {
+                background: #9ca3af;
+            }
+
+            .gantt-bar-actual-old {
+                background: #059669;
+                top: 18px;
+            }
+
+            .gantt-bar-delay-old {
+                background: #dc2626;
+            }
+
+            .gantt-legend {
+                display: flex;
+                gap: 20px;
+                margin-bottom: 16px;
+                font-size: 12px;
+            }
+
+            .gantt-legend-item {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .gantt-legend-box {
+                width: 16px;
+                height: 10px;
+                border-radius: 2px;
+            }
+
+            .gantt-controls {
+                display: flex;
+                gap: 8px;
+                margin-bottom: 16px;
+            }
+
+            .modal-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.5);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 1000;
+            }
+
+            .modal {
+                background: white;
+                border-radius: 12px;
+                padding: 24px;
+                width: 600px;
+                max-width: 90%;
+                max-height: 90vh;
+                overflow-y: auto;
+            }
+
+            .modal-large {
+                width: 900px;
+            }
+
+            .modal-header {
+                font-size: 18px;
+                font-weight: 600;
+                margin-bottom: 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .modal-close {
+                background: none;
+                border: none;
+                font-size: 24px;
+                cursor: pointer;
+                color: #666;
+            }
+
+            .modal-body {
+                margin-bottom: 20px;
+            }
+
+            .modal-footer {
+                display: flex;
+                justify-content: flex-end;
+                gap: 10px;
+            }
+
+            .form-group {
+                margin-bottom: 16px;
+            }
+
+            .form-label {
+                display: block;
+                font-size: 13px;
+                font-weight: 500;
+                margin-bottom: 6px;
+                color: #374151;
+            }
+
+            .form-control {
+                width: 100%;
+                padding: 10px;
+                border: 1px solid #d1d5db;
+                border-radius: 6px;
+                font-size: 14px;
+            }
+
+            .form-control:focus {
+                outline: none;
+                border-color: #1e40af;
+            }
+
+            .status-select {
+                padding: 8px 12px;
+                border: 1px solid #d1d5db;
+                border-radius: 6px;
+                font-size: 13px;
+            }
+
+            .action-btns {
+                display: flex;
+                gap: 6px;
+            }
+
+            .clickable {
+                cursor: pointer;
+                color: #1e40af;
+                text-decoration: underline;
+            }
+
+            .clickable:hover {
+                color: #1e3a8a;
+            }
+
+            .user-card {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px;
+                border: 1px solid #e5e7eb;
+                border-radius: 8px;
+                margin-bottom: 8px;
+                cursor: pointer;
+                transition: 0.2s;
+            }
+
+            .user-card:hover {
+                background: #f9fafb;
+                border-color: #1e40af;
+            }
+
+            .user-avatar {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                background: #1e40af;
+                color: white;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: bold;
+            }
+
+            .user-info {
+                flex: 1;
+            }
+
+            .user-name {
+                font-weight: 600;
+            }
+
+            .user-dept {
+                font-size: 12px;
+                color: #666;
+            }
+
+            .back-btn {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 16px;
+                cursor: pointer;
+                color: #1e40af;
+            }
+
+            .back-btn:hover {
+                text-decoration: underline;
+            }
+
+            .phase-edit-row {
+                display: flex;
+                gap: 10px;
+                align-items: center;
+                margin-bottom: 8px;
+                padding: 8px;
+                background: #f9fafb;
+                border-radius: 6px;
+            }
+
+            .phase-edit-row label {
+                font-size: 12px;
+                min-width: 60px;
+            }
+
+            .phase-edit-row input {
+                padding: 4px 8px;
+                border: 1px solid #d1d5db;
+                border-radius: 4px;
+                font-size: 12px;
+                width: 120px;
+            }
+
+            /* Gantt Inline Date Editing */
+            .gantt-phase-card {
+                margin-bottom: 20px;
+                padding: 16px;
+                background: #f9fafb;
+                border-radius: 8px;
+                border: 1px solid #e5e7eb;
+                transition: box-shadow 0.2s;
+            }
+            .gantt-phase-card:hover {
+                box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            }
+            .inline-date-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 6px;
+            }
+            .date-label {
+                font-size: 12px;
+                font-weight: 600;
+                min-width: 38px;
+            }
+            .date-separator {
+                font-size: 13px;
+                color: #9ca3af;
+            }
+            .inline-date-input {
+                padding: 4px 8px;
+                border: 1px solid #e5e7eb;
+                border-radius: 6px;
+                font-size: 12px;
+                color: #374151;
+                background: white;
+                cursor: pointer;
+                transition: border-color 0.2s, box-shadow 0.2s;
+                width: 140px;
+            }
+            .inline-date-input:hover:not(:disabled) {
+                border-color: #93c5fd;
+            }
+            .inline-date-input:focus {
+                outline: none;
+                border-color: #3b82f6;
+                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+            }
+            .inline-date-input:disabled {
+                background: #f3f4f6;
+                color: #9ca3af;
+                cursor: not-allowed;
+            }
+            .inline-date-input.actual:focus {
+                border-color: #10b981;
+                box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+            }
+
+            /* Phase Expand Section */
+            .phase-expand-btn {
+                display: block;
+                width: 100%;
+                padding: 8px;
+                margin-top: 10px;
+                background: none;
+                border: 1px dashed #d1d5db;
+                border-radius: 6px;
+                color: #6b7280;
+                font-size: 12px;
+                cursor: pointer;
+                transition: all 0.2s;
+                text-align: left;
+            }
+            .phase-expand-btn:hover {
+                background: #f0f9ff;
+                border-color: #93c5fd;
+                color: #3b82f6;
+            }
+            .phase-detail-section {
+                margin-top: 12px;
+                border-top: 1px solid #e5e7eb;
+                padding-top: 12px;
+            }
+            .phase-tabs {
+                display: flex;
+                gap: 4px;
+                margin-bottom: 12px;
+            }
+            .phase-tab {
+                padding: 6px 14px;
+                border-radius: 6px;
+                font-size: 12px;
+                cursor: pointer;
+                color: #6b7280;
+                background: #f3f4f6;
+                transition: all 0.2s;
+            }
+            .phase-tab:hover { background: #e5e7eb; }
+            .phase-tab.active {
+                background: #3b82f6;
+                color: white;
+            }
+            .phase-task-row, .phase-meeting-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 10px;
+                border-radius: 6px;
+                margin-bottom: 4px;
+                font-size: 12px;
+                background: white;
+                border: 1px solid #f3f4f6;
+                transition: background 0.15s;
+            }
+            .phase-task-row:hover, .phase-meeting-row:hover {
+                background: #f0f9ff;
+            }
+            .task-title, .meeting-title {
+                flex: 1;
+                font-weight: 500;
+                color: #1f2937;
+            }
+            .task-assignee {
+                color: #6b7280;
+                font-size: 11px;
+                min-width: 70px;
+            }
+            .meeting-date {
+                color: #6b7280;
+                font-size: 11px;
+                min-width: 110px;
+            }
+            .meeting-attendees {
+                color: #9ca3af;
+                font-size: 11px;
+                max-width: 150px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .task-status-select {
+                padding: 2px 6px;
+                border: 1px solid #e5e7eb;
+                border-radius: 4px;
+                font-size: 11px;
+                background: white;
+                cursor: pointer;
+            }
+            .task-status-badge {
+                padding: 2px 8px;
+                border-radius: 10px;
+                font-size: 10px;
+                font-weight: 600;
+                min-width: 48px;
+                text-align: center;
+            }
+            .task-status-badge.todo { background: #fef3c7; color: #92400e; }
+            .task-status-badge.in_progress { background: #dbeafe; color: #1e40af; }
+            .task-status-badge.done { background: #d1fae5; color: #065f46; }
+            .meeting-status-badge {
+                padding: 2px 8px;
+                border-radius: 10px;
+                font-size: 10px;
+                font-weight: 600;
+                min-width: 48px;
+                text-align: center;
+            }
+            .meeting-status-badge.scheduled { background: #dbeafe; color: #1e40af; }
+            .meeting-status-badge.completed { background: #d1fae5; color: #065f46; }
+            .meeting-status-badge.cancelled { background: #fee2e2; color: #991b1b; }
+            .inline-add-row {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 8px 10px;
+                margin-top: 6px;
+                background: #fafafa;
+                border-radius: 6px;
+                border: 1px dashed #e5e7eb;
+            }
+            .inline-add-row input, .inline-add-row select {
+                padding: 4px 8px;
+                border: 1px solid #e5e7eb;
+                border-radius: 4px;
+                font-size: 12px;
+            }
+            .inline-add-row input[type="text"], .inline-add-row input:not([type]) {
+                flex: 1;
+                min-width: 100px;
+            }
+            .inline-add-row select {
+                max-width: 130px;
+            }
+            .phase-empty-msg {
+                color: #9ca3af;
+                font-size: 12px;
+                padding: 12px;
+                text-align: center;
+            }
+        </style>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Login -->
+        <div v-if="!isLoggedIn" class="login-page">
+            <div class="login-box">
+                <div class="login-title">ProMNG</div>
+                <div class="login-sub">NPI 專案管理系統</div>
+                    <form @submit.prevent="handleLogin">
+    <input type="text" v-model="loginForm.username" class="form-input" placeholder="Username" required>
+    <input type="password" v-model="loginForm.password" class="form-input" placeholder="Password" required>
+    <button type="submit" class="btn-login">Login</button>
+</form>
+                    <div style="text-align:center;margin-top:16px;font-size:12px;color:#666;">
+                        預設帳號:<br>
+                        admin / admin123 (系統管理員)<br>
+                        pm / pm123 (PM)<br>
+                        pjm / pjm123 (PJM)<br>
+                        lead_eng / lead123 (主任工程師)<br>
+                        engineer / engineer123 (工程師)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main -->
+            <template v-else>
+                <div class="sidebar">
+                    <div class="sidebar-header">
+                        <div class="sidebar-title">ProMNG</div>
+                        <div class="sidebar-sub">NPI 專案管理系統</div>
+                        </div>
+                        <div class="nav-item" :class="{active:currentView==='dashboard'}" @click="goDashboard">
+                            儀表板
+                        </div>
+                            <div class="nav-item" :class="{active:currentView==='products' || currentView==='gantt'}"
+                                @click="currentView='products'">產品開發
+                            </div>
+                            <div class="nav-item" :class="{active:currentView==='samples'}"
+                                @click="currentView='samples'">樣品需求</div>
+                            <div class="nav-item" :class="{active:currentView==='projects'}"
+                                @click="currentView='projects'">專案管理
+                            </div>
+                            <div class="nav-item" :class="{active:currentView==='tasks'}" @click="currentView='tasks'">
+                                任務管理</div>
+                                <div class="nav-item" :class="{active:currentView==='resources'}"
+                                    @click="currentView='resources'">
+                                    資源管理</div>
+                                <div class="nav-item" :class="{active:currentView==='approvals'}"
+                                    @click="currentView='approvals'">簽核審批
+                                </div>
+                                <div class="nav-item" :class="{active:currentView==='users'}"
+                                    @click="currentView='users'">
+                                    使用者管理</div>
+                                <div class="nav-item" :class="{active:currentView==='permissions'}"
+                                    @click="currentView='permissions'">
+                                    權限設定</div>
+                            </div>
+
+                            <div class="main">
+                                <div class="topbar">
+                                    <div class="topbar-title">{{ pageTitle }}</div>
+                                    <div>{{ currentUser.full_name }} <span class="badge badge-primary"
+                                            style="margin-left:8px;">{{
+                                            roleMap[currentUser.role] }}</span> <button @click="logout"
+                                            class="btn btn-secondary" style="margin-left:12px;">登出</button></div>
+                                </div>
+
+                                <div class="content">
+                                    <!-- Dashboard -->
+                                    <div v-if="currentView==='dashboard'">
+                                        <!-- Stat Cards -->
+                                        <div class="stats-grid">
+                                            <div class="stat-card blue">
+                                                <div class="stat-value">{{ products.length }}</div>
+                                                <div class="stat-label">開發產品數</div>
+                                                <div class="stat-trend neutral">全部產品</div>
+                                            </div>
+                                            <div class="stat-card green">
+                                                <div class="stat-value">{{ sampleRequests.length }}</div>
+                                                <div class="stat-label">樣品需求數</div>
+                                                <div class="stat-trend neutral">全部需求</div>
+                                            </div>
+                                            <div class="stat-card orange">
+                                                <div class="stat-value">{{ activeProjects }}</div>
+                                                <div class="stat-label">進行中專案</div>
+                                                <div class="stat-trend" :class="activeProjects > 0 ? 'up' : 'neutral'">{{ projects.length }} 個專案中</div>
+                                            </div>
+                                            <div class="stat-card purple">
+                                                <div class="stat-value">{{ pendingApprovals }}</div>
+                                                <div class="stat-label">待審核數</div>
+                                                <div class="stat-trend" :class="pendingApprovals > 0 ? 'down' : 'up'">{{ pendingApprovals > 0 ? '需處理' : '已清空' }}</div>
+                                            </div>
+                                            <div class="stat-card green">
+                                                <div class="stat-value">{{ completedTasks }}</div>
+                                                <div class="stat-label">已完成任務</div>
+                                                <div class="stat-trend up">{{ tasks.length > 0 ? Math.round(completedTasks / tasks.length * 100) : 0 }}% 完成率</div>
+                                            </div>
+                                            <div class="stat-card red">
+                                                <div class="stat-value">{{ delayedProducts }}</div>
+                                                <div class="stat-label">延遲產品數</div>
+                                                <div class="stat-trend" :class="delayedProducts > 0 ? 'down' : 'up'">{{ delayedProducts > 0 ? '需關注' : '無延遲' }}</div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Charts Grid -->
+                                        <div class="dashboard-charts-grid">
+                                            <div class="chart-card full-width">
+                                                <div class="chart-card-header"><div>
+                                                    <div class="chart-card-title">產品開發進度比較</div>
+                                                    <div class="chart-card-subtitle">計劃進度 vs 實際進度</div>
+                                                </div></div>
+                                                <div class="chart-container"><canvas id="chartProductProgress"></canvas></div>
+                                            </div>
+                                            <div class="chart-card">
+                                                <div class="chart-card-header"><div>
+                                                    <div class="chart-card-title">任務狀態分佈</div>
+                                                    <div class="chart-card-subtitle">共 {{ tasks.length }} 個任務</div>
+                                                </div></div>
+                                                <div class="chart-container"><canvas id="chartTaskStatus"></canvas></div>
+                                            </div>
+                                            <div class="chart-card">
+                                                <div class="chart-card-header"><div>
+                                                    <div class="chart-card-title">任務優先級分佈</div>
+                                                    <div class="chart-card-subtitle">按優先級統計</div>
+                                                </div></div>
+                                                <div class="chart-container"><canvas id="chartTaskPriority"></canvas></div>
+                                            </div>
+                                            <div class="chart-card">
+                                                <div class="chart-card-header"><div>
+                                                    <div class="chart-card-title">簽核審批狀態</div>
+                                                    <div class="chart-card-subtitle">共 {{ approvals.length }} 筆簽核</div>
+                                                </div></div>
+                                                <div class="chart-container"><canvas id="chartApprovalStatus"></canvas></div>
+                                            </div>
+                                            <div class="chart-card">
+                                                <div class="chart-card-header"><div>
+                                                    <div class="chart-card-title">樣品需求狀態</div>
+                                                    <div class="chart-card-subtitle">共 {{ sampleRequests.length }} 筆需求</div>
+                                                </div></div>
+                                                <div class="chart-container"><canvas id="chartSampleStatus"></canvas></div>
+                                            </div>
+                                            <div class="chart-card full-width">
+                                                <div class="chart-card-header"><div>
+                                                    <div class="chart-card-title">團隊工作負載</div>
+                                                    <div class="chart-card-subtitle">每位成員的任務數量</div>
+                                                </div></div>
+                                                <div class="chart-container"><canvas id="chartTeamWorkload"></canvas></div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Product Progress Table -->
+                                        <div class="card">
+                                            <div class="card-header"><div class="card-title">產品開發進度總覽</div></div>
+                                            <table class="data-table">
+                                                <thead><tr><th>產品</th><th>類型</th><th>計劃%</th><th>實際%</th><th>狀態</th></tr></thead>
+                                                <tbody>
+                                                    <tr v-for="p in products" :key="p.id">
+                                                        <td><strong>{{ p.name }}</strong></td>
+                                                        <td>{{ p.type }}</td>
+                                                        <td><div class="progress-bar" style="width:80px"><div class="progress-fill" style="background:#9ca3af" :style="{width:p.planned+'%'}"></div></div></td>
+                                                        <td><div class="progress-bar" style="width:80px"><div class="progress-fill" :style="{width:p.actual+'%',background:p.actual>=p.planned?'#059669':'#dc2626'}"></div></div></td>
+                                                        <td><span :class="'badge badge-'+(p.actual>=p.planned?'success':'danger')">{{ p.actual>=p.planned?'正常':'延遲' }}</span></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <!-- Recent Tasks Table -->
+                                        <div class="card">
+                                            <div class="card-header"><div class="card-title">最近任務</div></div>
+                                            <table class="data-table">
+                                                <thead><tr><th>任務</th><th>產品</th><th>狀態</th><th>進度</th></tr></thead>
+                                                <tbody>
+                                                    <tr v-for="t in myTasks" :key="t.id">
+                                                        <td>{{ t.title }}</td>
+                                                        <td>{{ t.product }}</td>
+                                                        <td><span :class="'badge badge-'+(t.status=='done'?'success':t.status=='in_progress'?'primary':'warning')">{{ statusMap[t.status] }}</span></td>
+                                                        <td><div class="progress-bar" style="width:80px"><div class="progress-fill" style="background:#059669" :style="{width:t.progress+'%'}"></div></div></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                                        <!-- Gantt -->
+                                                        <div v-if="currentView==='gantt'">
+                                                            <!-- No project selected: redirect back -->
+                                                            <div v-if="!selectedProject" class="card">
+                                                                <p style="color:#666;">請從產品開發頁面點選產品名稱來查看甘特圖。</p>
+                                                                <button class="btn btn-primary" @click="currentView='products'">前往產品開發</button>
+                                                            </div>
+
+                                                                <!-- Gantt Chart -->
+                                                                <div v-else class="card">
+                                                                    <!-- Header -->
+                                                                    <div
+                                                                        style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #e5e7eb;">
+                                                                        <div
+                                                                            style="display:flex;align-items:center;gap:12px;">
+                                                                            <button class="btn btn-secondary"
+                                                                                @click="currentView='products'; clearProjectSelect()">← 返回產品開發</button>
+                                                                            <span v-if="!editingProduct"
+                                                                                style="font-size:18px;font-weight:600;">{{
+                                                                                selectedProject.name }}
+                                                                                <span style="font-size:13px;color:#64748b;margin-left:8px;">{{ selectedProject.type }}</span>
+                                                                                <button class="btn btn-secondary btn-sm" style="margin-left:8px;padding:2px 8px;font-size:11px;" @click="startEditProduct">✏️ 編輯</button>
+                                                                            </span>
+                                                                            <div v-if="editingProduct" style="display:flex;gap:8px;align-items:center;">
+                                                                                <input v-model="editProductForm.name" style="padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;width:200px;" placeholder="產品名稱">
+                                                                                <input v-model="editProductForm.type" style="padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;width:120px;" placeholder="類型">
+                                                                                <button class="btn btn-primary btn-sm" @click="saveEditProduct">儲存</button>
+                                                                                <button class="btn btn-secondary btn-sm" @click="editingProduct=false">取消</button>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div style="display:flex;gap:8px;align-items:center;">
+                                                                            <!-- Add NPI Phase -->
+                                                                            <div style="position:relative;" v-if="availablePhases.length">
+                                                                                <button class="btn btn-primary btn-sm" @click="showPhaseDropdown=!showPhaseDropdown">+ 新增 NPI 階段</button>
+                                                                                <div v-if="showPhaseDropdown" style="position:absolute;top:100%;right:0;background:white;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:100;min-width:140px;margin-top:4px;">
+                                                                                    <div v-for="ph in availablePhases" :key="ph"
+                                                                                        @click="addNpiPhase(ph)"
+                                                                                        style="padding:10px 16px;cursor:pointer;font-size:13px;border-bottom:1px solid #f3f4f6;transition:background 0.15s;"
+                                                                                        onmouseover="this.style.background='#f0f9ff'" onmouseout="this.style.background='white'">
+                                                                                        <span :class="'phase-tag phase-'+ph.toLowerCase()" style="margin-right:6px;">{{ ph }}</span>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                            <button class="btn"
+                                                                                :class="ganttView==='day'?'btn-primary':'btn-secondary'"
+                                                                                @click="ganttView='day'">日</button>
+                                                                                <button class="btn"
+                                                                                    :class="ganttView==='week'?'btn-primary':'btn-secondary'"
+                                                                                    @click="ganttView='week'">週</button>
+                                                                                    <button class="btn"
+                                                                                        :class="ganttView==='month'?'btn-primary':'btn-secondary'"
+                                                                                        @click="ganttView='month'">月</button>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <!-- Legend -->
+                                                                    <div
+                                                                        style="display:flex;gap:24px;margin-bottom:16px;padding:12px;background:#f9fafb;border-radius:8px;">
+                                                                        <div
+                                                                            style="display:flex;align-items:center;gap:6px;">
+                                                                            <div
+                                                                                style="width:20px;height:12px;background:linear-gradient(135deg, #94a3b8, #64748b);border-radius:3px;">
+                                                                            </div>
+                                                                            <span style="font-size:12px;">計劃</span>
+                                                                        </div>
+                                                                        <div
+                                                                            style="display:flex;align-items:center;gap:6px;">
+                                                                            <div
+                                                                                style="width:20px;height:12px;background:linear-gradient(135deg, #10b981, #059669);border-radius:3px;">
+                                                                            </div>
+                                                                            <span style="font-size:12px;">實際</span>
+                                                                        </div>
+                                                                        <div style="font-size:12px;color:#666;">直接修改日期即可自動儲存</div>
+                                                                    </div>
+
+                                                                    <!-- Gantt Bars -->
+                                                                    <div v-for="phase in selectedProject.phases_detail"
+                                                                        :key="phase.name"
+                                                                        class="gantt-phase-card">
+                                                                        <!-- Phase Header -->
+                                                                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;justify-content:space-between;">
+                                                                            <div style="display:flex;align-items:center;gap:8px;">
+                                                                                <span :class="'phase-tag phase-'+phase.name.toLowerCase()">{{ phase.name }}</span>
+                                                                            </div>
+                                                                            <button class="btn btn-danger btn-sm" style="padding:2px 8px;font-size:11px;" @click="deleteNpiPhase(phase)" title="刪除此階段">✕</button>
+                                                                        </div>
+
+                                                                        <!-- Inline Date Editors -->
+                                                                        <div class="inline-date-row">
+                                                                            <span class="date-label" style="color:#64748b;">計劃:</span>
+                                                                            <input type="date" class="inline-date-input"
+                                                                                v-model="phase.planned_start_date"
+                                                                                :disabled="!canEditPlan"
+                                                                                @change="savePhaseInline(phase)"
+                                                                                :title="canEditPlan ? '點擊編輯計劃開始日期' : '僅管理員/PM可編輯'">
+                                                                            <span class="date-separator">~</span>
+                                                                            <input type="date" class="inline-date-input"
+                                                                                v-model="phase.planned_end_date"
+                                                                                :disabled="!canEditPlan"
+                                                                                @change="savePhaseInline(phase)"
+                                                                                :title="canEditPlan ? '點擊編輯計劃結束日期' : '僅管理員/PM可編輯'">
+                                                                        </div>
+                                                                        <div class="inline-date-row">
+                                                                            <span class="date-label" style="color:#059669;">實際:</span>
+                                                                            <input type="date" class="inline-date-input actual"
+                                                                                v-model="phase.actual_start_date"
+                                                                                @change="savePhaseInline(phase)"
+                                                                                title="點擊編輯實際開始日期">
+                                                                            <span class="date-separator">~</span>
+                                                                            <input type="date" class="inline-date-input actual"
+                                                                                v-model="phase.actual_end_date"
+                                                                                @change="savePhaseInline(phase)"
+                                                                                title="點擊編輯實際結束日期">
+                                                                        </div>
+                                                                        <p v-if="!canEditPlan" style="font-size:11px;color:#999;margin:4px 0 0 0;">* 僅管理員及PM/PJM可編輯計劃日期</p>
+
+                                                                        <!-- Visual Bar -->
+                                                                        <div style="position:relative;height:40px;background:white;border-radius:6px;margin-top:10px;">
+                                                                            <!-- Planned bar -->
+                                                                            <div v-if="phase.planned_start_date && phase.planned_end_date"
+                                                                                style="position:absolute;height:16px;background:linear-gradient(135deg, #94a3b8, #64748b);border-radius:4px;top:4px;"
+                                                                                :style="getSimpleBarStyle(phase.planned_start_date, phase.planned_end_date, 'planned')">
+                                                                                <span style="color:white;font-size:10px;padding-left:8px;">計劃</span>
+                                                                            </div>
+                                                                            <!-- Actual bar -->
+                                                                            <div v-if="phase.actual_start_date"
+                                                                                style="position:absolute;height:16px;background:linear-gradient(135deg, #10b981, #059669);border-radius:4px;top:24px;"
+                                                                                :style="getSimpleBarStyle(phase.actual_start_date, phase.actual_end_date, 'actual')">
+                                                                                <span style="color:white;font-size:10px;padding-left:8px;">實際</span>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <!-- Expand/Collapse Button -->
+                                                                        <button class="phase-expand-btn" @click="togglePhaseExpand(phase)">
+                                                                            {{ expandedPhases[phase.id] ? '▼ 收合專案、任務 & 會議' : '▶ 展開專案、任務 & 會議' }}
+                                                                        </button>
+
+                                                                        <!-- Expanded Detail Section -->
+                                                                        <div v-if="expandedPhases[phase.id]" class="phase-detail-section">
+                                                                            <!-- Tabs -->
+                                                                            <div class="phase-tabs">
+                                                                                <div class="phase-tab" :class="{active: (phaseTab[phase.id]||'tasks')==='tasks'}"
+                                                                                    @click="phaseTab[phase.id]='tasks'">📋 任務 ({{ phaseTaskCount(phase) }})</div>
+                                                                                <div class="phase-tab" :class="{active: phaseTab[phase.id]==='projects'}"
+                                                                                    @click="phaseTab[phase.id]='projects'; loadPhaseProjects(phase)">📁 專案 ({{ phaseProjectCount(phase) }})</div>
+                                                                                <div class="phase-tab" :class="{active: phaseTab[phase.id]==='meetings'}"
+                                                                                    @click="phaseTab[phase.id]='meetings'">📅 會議 ({{ phaseMeetingCount(phase) }})</div>
+                                                                            </div>
+
+                                                                            <!-- Tasks Tab -->
+                                                                            <div v-if="(phaseTab[phase.id]||'tasks')==='tasks'">
+                                                                                <div v-if="!getPhaseTaskList(phase).length" class="phase-empty-msg">尚無任務，請新增</div>
+                                                                                <div v-for="t in getPhaseTaskList(phase)" :key="t.id" class="phase-task-row">
+                                                                                    <span class="task-status-badge" :class="t.status">{{ t.status==='done'?'完成':t.status==='in_progress'?'進行中':'待辦' }}</span>
+                                                                                    <span class="task-title">{{ t.title }}</span>
+                                                                                    <span class="task-assignee">{{ t.assignee_name || '-' }}</span>
+                                                                                    <select class="task-status-select" :value="t.status" @change="updatePhaseTask(t, $event.target.value)">
+                                                                                        <option value="todo">待辦</option>
+                                                                                        <option value="in_progress">進行中</option>
+                                                                                        <option value="done">完成</option>
+                                                                                    </select>
+                                                                                    <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseTask(phase, t)">✕</button>
+                                                                                </div>
+                                                                                <!-- Add Task Inline -->
+                                                                                <div class="inline-add-row">
+                                                                                    <input placeholder="新增任務名稱..." v-model="newTaskTitle[phase.id]" @keyup.enter="addPhaseTask(phase)">
+                                                                                    <select v-model="newTaskAssignee[phase.id]">
+                                                                                        <option value="">負責人</option>
+                                                                                        <option v-for="u in users" :key="u.id" :value="u.id">{{ u.full_name }}</option>
+                                                                                    </select>
+                                                                                    <button class="btn btn-primary btn-sm" style="white-space:nowrap;" @click="addPhaseTask(phase)">+ 新增</button>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <!-- Projects Tab -->
+                                                                            <div v-if="phaseTab[phase.id]==='projects'">
+                                                                                <div v-if="!getPhaseProjectList(phase).length" class="phase-empty-msg">尚無專案，請新增</div>
+                                                                                <div v-for="p in getPhaseProjectList(phase)" :key="p.id" class="phase-task-row">
+                                                                                    <span class="task-status-badge" :class="p.status">{{ p.status==='completed'?'完成':p.status==='active'?'進行中':'規劃中' }}</span>
+                                                                                    <span class="task-title">{{ p.name }}</span>
+                                                                                    <span class="task-assignee">{{ p.owner_name || '-' }}</span>
+                                                                                    <div class="progress-bar" style="width:60px;display:inline-block;vertical-align:middle;">
+                                                                                        <div class="progress-fill" style="background:#059669" :style="{width:p.progress+'%'}"></div>
+                                                                                    </div>
+                                                                                    <select class="task-status-select" :value="p.status" @change="updatePhaseProject(p, $event.target.value)">
+                                                                                        <option value="planning">規劃中</option>
+                                                                                        <option value="active">進行中</option>
+                                                                                        <option value="completed">完成</option>
+                                                                                        <option value="suspended">暫停</option>
+                                                                                    </select>
+                                                                                    <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseProject(phase, p)">✕</button>
+                                                                                </div>
+                                                                                <!-- Add Project Inline -->
+                                                                                <div class="inline-add-row">
+                                                                                    <input placeholder="新增專案名稱..." v-model="newProjectName[phase.id]" @keyup.enter="addPhaseProject(phase)">
+                                                                                    <select v-model="newProjectOwner[phase.id]">
+                                                                                        <option value="">負責人</option>
+                                                                                        <option v-for="u in users" :key="u.id" :value="u.id">{{ u.full_name }}</option>
+                                                                                    </select>
+                                                                                    <button class="btn btn-primary btn-sm" style="white-space:nowrap;" @click="addPhaseProject(phase)">+ 新增</button>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <!-- Meetings Tab -->
+                                                                            <div v-if="phaseTab[phase.id]==='meetings'">
+                                                                                <div v-if="!getPhaseMeetingList(phase).length" class="phase-empty-msg">尚無會議，請新增</div>
+                                                                                <div v-for="m in getPhaseMeetingList(phase)" :key="m.id" class="phase-meeting-row">
+                                                                                    <span class="meeting-status-badge" :class="m.status">{{ m.status==='completed'?'已完成':m.status==='cancelled'?'已取消':'已排程' }}</span>
+                                                                                    <span class="meeting-title">{{ m.title }}</span>
+                                                                                    <span class="meeting-date">{{ m.meeting_date || '-' }} {{ m.meeting_time || '' }}</span>
+                                                                                    <span class="meeting-attendees" :title="m.attendees">{{ m.attendees || '-' }}</span>
+                                                                                    <button class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" @click="deletePhaseMeeting(phase, m)">✕</button>
+                                                                                </div>
+                                                                                <!-- Add Meeting Inline -->
+                                                                                <div class="inline-add-row">
+                                                                                    <input placeholder="會議名稱..." v-model="newMeetingTitle[phase.id]" @keyup.enter="addPhaseMeeting(phase)">
+                                                                                    <input type="date" v-model="newMeetingDate[phase.id]" style="width:130px;">
+                                                                                    <input type="time" v-model="newMeetingTime[phase.id]" style="width:100px;">
+                                                                                    <button class="btn btn-primary btn-sm" style="white-space:nowrap;" @click="addPhaseMeeting(phase)">+ 新增</button>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+
+                                                            <!-- Products -->
+                                                            <div v-if="currentView==='products'">
+                                                                <div class="card">
+                                                                    <div class="card-header">
+                                                                        <div class="card-title">產品開發</div><button
+                                                                            class="btn btn-primary"
+                                                                            @click="addProduct">+
+                                                                            新增</button>
+                                                                    </div>
+                                                                    <table class="data-table">
+                                                                        <thead>
+                                                                            <tr>
+                                                                                <th>產品名稱</th>
+                                                                                <th>類型</th>
+                                                                                <th>進度</th>
+                                                                                <th>進度</th>
+                                                                                <th>狀態</th>
+                                                                                <th>操作</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            <tr v-for="p in products" :key="p.id">
+                                                                                <td><strong class="clickable"
+                                                                                        @click="viewProjectGantt(p)">{{
+                                                                                        p.name }}</strong>
+                                                                                </td>
+                                                                                <td>{{ p.type }}</td>
+                                                                                <td><span v-for="ph in p.phases"
+                                                                                        :key="ph"
+                                                                                        :class="'phase-tag phase-'+ph.toLowerCase()">{{
+                                                                                        ph }}</span></td>
+                                                                                <td>{{ p.actual }}%</td>
+                                                                                <td><span
+                                                                                        :class="'badge badge-'+(p.actual>=p.planned?'success':'danger')">{{
+                                                                                        p.actual>=p.planned?'正常':'延遲'
+                                                                                        }}</span></td>
+                                                                                <td><button
+                                                                                        class="btn btn-danger btn-sm"
+                                                                                        @click="deleteProduct(p.id)">刪除</button>
+                                                                                </td>
+                                                                            </tr>
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+                                                            </div>
+
+                                                            <!-- Samples -->
+                                                            <div v-if="currentView==='samples'">
+                                                                <div class="card">
+                                                                    <div class="card-header">
+                                                                        <div class="card-title">樣品需求</div><button
+                                                                                class="btn btn-primary"
+                                                                                @click="addSample">+
+                                                                                新增</button>
+                                                                        </div>
+                                                                        <table class="data-table">
+                                                                            <thead>
+                                                                                <tr>
+                                                                                    <th>樣品名稱</th>
+                                                                                    <th>產品</th>
+                                                                                    <th>狀態</th>
+                                                                                    <th>操作</th>
+                                                                                    <th>狀態</th>
+                                                                                    <th>操作</th>
+                                                                                </tr>
+                                                                            </thead>
+                                                                            <tbody>
+                                                                                <tr v-for="s in sampleRequests"
+                                                                                    :key="s.id">
+                                                                                    <td>{{ s.name }}</td>
+                                                                                    <td>{{ s.product }}</td>
+                                                                                    <td>{{ s.quantity }} PCS</td>
+                                                                                    <td>{{ s.delivery_date }}</td>
+                                                                                    <td><span
+                                                                                            :class="'badge badge-'+(s.status=='completed'?'success':s.status=='in_progress'?'primary':'warning')">{{
+                                                                                            statusMap[s.status]
+                                                                                            }}</span>
+                                                                                    </td>
+                                                                                    <td>
+                                                                                        <select class="status-select"
+                                                                                            v-model="s.status"
+                                                                                            @change="saveData">
+                                                                                            <option value="pending">
+                                                                                                待處理</option>
+                                                                                            <option value="in_progress">
+                                                                                                進行中</option>
+                                                                                            <option value="completed">
+                                                                                                已完成</option>
+                                                                                        </select>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            </tbody>
+                                                                        </table>
+                                                                    </div>
+                                                                </div>
+
+                                                                <!-- Projects -->
+                                                                <div v-if="currentView==='projects'">
+                                                                    <div class="card">
+                                                                        <div class="card-header">
+                                                                            <div class="card-title">
+                                                                                專案管理</div><button
+                                                                                    class="btn btn-primary"
+                                                                                    @click="addProject">+
+                                                                                    新增</button>
+                                                                            </div>
+                                                                            <table class="data-table">
+                                                                                <thead>
+                                                                                    <tr>
+                                                                                        <th>專案</th>
+                                                                                        <th>產品</th>
+                                                                                        <th>負責人</th>
+                                                                                        <th>進度</th>
+                                                                                        <th>狀態</th>
+                                                                                        <th>??⊿??</th>
+                                                                                    </tr>
+                                                                                </thead>
+                                                                                <tbody>
+                                                                                    <tr v-for="p in projects"
+                                                                                        :key="p.id">
+                                                                                        <td>{{ p.name }}</td>
+                                                                                        <td>{{ p.product }}</td>
+                                                                                        <td class="clickable"
+                                                                                            @click="viewUserTasks(getUserByName(p.owner))">
+                                                                                            {{ p.owner
+                                                                                            }}</td>
+                                                                                        <td>
+                                                                                            <div class="progress-bar"
+                                                                                                style="width:100px">
+                                                                                                <div class="progress-fill"
+                                                                                                    style="background:#059669"
+                                                                                                    :style="{width:p.progress+'%'}">
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        </td>
+                                                                                        <td><span
+                                                                                                :class="'badge badge-'+(p.status=='active'?'success':'warning')">{{
+                                                                                                statusMap[p.status]
+                                                                                                }}</span>
+                                                                                        </td>
+                                                                                        <td><button
+                                                                                                class="btn btn-secondary btn-sm"
+                                                                                                @click="viewProjectGanttByName(p.product)">查看</button>
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                </tbody>
+                                                                            </table>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <!-- Tasks -->
+                                                                    <div v-if="currentView==='tasks'">
+                                                                        <div class="card">
+                                                                            <div class="card-header">
+                                                                                <div class="card-title">
+                                                                                    任務管理</div><button
+                                                                                        class="btn btn-primary"
+                                                                                        @click="addTask">+
+                                                                                        新增</button>
+                                                                                </div>
+                                                                                <table class="data-table">
+                                                                                    <thead>
+                                                                                        <tr>
+                                                                                            <th>任務</th>
+                                                                                            <th>產品</th>
+                                                                                            <th>負責人</th>
+                                                                                            <th>狀態</th>
+                                                                                            <th>進度</th>
+                                                                                        </tr>
+                                                                                    </thead>
+                                                                                    <tbody>
+                                                                                        <tr v-for="t in tasks"
+                                                                                            :key="t.id">
+                                                                                            <td>{{ t.title }}</td>
+                                                                                            <td>{{ t.product }}</td>
+                                                                                            <td class="clickable"
+                                                                                                @click="viewUserTasks(getUserByName(t.owner))">
+                                                                                                {{ t.owner
+                                                                                                }}</td>
+                                                                                            <td><span
+                                                                                                    :class="'badge badge-'+(t.status=='done'?'success':t.status=='in_progress'?'primary':'warning')">{{
+                                                                                                    statusMap[t.status]
+                                                                                                    }}</span>
+                                                                                            </td>
+                                                                                            <td>
+                                                                                                <div class="progress-bar"
+                                                                                                    style="width:80px">
+                                                                                                    <div class="progress-fill"
+                                                                                                        style="background:#059669"
+                                                                                                        :style="{width:t.progress+'%'}">
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                            </td>
+                                                                                        </tr>
+                                                                                    </tbody>
+                                                                                </table>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <!-- Resources (Personnel) -->
+                                                                        <div v-if="currentView==='resources'">
+                                                                            <div class="card">
+                                                                                <div class="card-header">
+                                                                                    <div class="card-title">資源管理 -
+                                                                                        點擊查看詳細工作量
+                                                                                    </div>
+                                                                                </div>
+                                                                                <div v-for="u in users" :key="u.id"
+                                                                                    class="user-card"
+                                                                                    @click="viewUserTasks(u)">
+                                                                                    <div class="user-avatar">{{
+                                                                                        u.name.charAt(0) }}
+                                                                                    </div>
+                                                                                    <div class="user-info">
+                                                                                        <div class="user-name">{{ u.name
+                                                                                            }}</div>
+                                                                                        <div class="user-dept">{{ u.dept
+                                                                                            }} | {{
+                                                                                            u.role_name }}</div>
+                                                                                    </div>
+                                                                                    <div style="text-align:right;">
+                                                                                        <div
+                                                                                            style="font-size:12px;color:#666;">
+                                                                                            工作負荷</div>
+                                                                                            <div class="progress-bar"
+                                                                                                style="width:80px;margin-top:4px;">
+                                                                                                <div class="progress-fill"
+                                                                                                    :style="{width:u.workload+'%',background:u.workload>80?'#dc2626':u.workload>50?'#d97706':'#059669'}">
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <!-- User Tasks Detail -->
+                                                                            <div v-if="currentView==='userTasks'">
+                                                                                <div class="card">
+                                                                                    <div class="back-btn"
+                                                                                        @click="currentView='resources'">
+                                                                                        全部清除資源管理
+                                                                                    </div>
+                                                                                    <div class="card-header">
+                                                                                        <div class="card-title">{{
+                                                                                            selectedUser?.name }}
+                                                                                            - 工作進度</div>
+                                                                                        </div>
+
+                                                                                        <h4 style="margin:16px 0 8px;">
+                                                                                            專案</h4>
+                                                                                        <table class="data-table">
+                                                                                            <thead>
+                                                                                                <tr>
+                                                                                                    <th>專案名稱</th>
+                                                                                                    <th>產品</th>
+                                                                                                    <th>進度</th>
+                                                                                                    <th>狀態</th>
+                                                                                                </tr>
+                                                                                            </thead>
+                                                                                            <tbody>
+                                                                                                <tr v-for="p in userProjects"
+                                                                                                    :key="p.id">
+                                                                                                    <td>{{ p.name }}
+                                                                                                    </td>
+                                                                                                    <td>{{ p.product }}
+                                                                                                    </td>
+                                                                                                    <td>
+                                                                                                        <div class="progress-bar"
+                                                                                                            style="width:80px">
+                                                                                                            <div class="progress-fill"
+                                                                                                                style="background:#059669"
+                                                                                                                :style="{width:p.progress+'%'}">
+                                                                                                            </div>
+                                                                                                        </div>
+                                                                                                    </td>
+                                                                                                    <td><span
+                                                                                                            :class="'badge badge-'+(p.status=='active'?'success':'warning')">{{
+                                                                                                            statusMap[p.status]
+                                                                                                            }}</span>
+                                                                                                    </td>
+                                                                                                </tr>
+                                                                                                <tr
+                                                                                                    v-if="userProjects.length===0">
+                                                                                                    <td colspan="4"
+                                                                                                        style="text-align:center;color:#999;">
+                                                                                                        ?</td>
+                                                                                                </tr>
+                                                                                            </tbody>
+                                                                                        </table>
+
+                                                                                        <h4 style="margin:24px 0 8px;">
+                                                                                            任務</h4>
+                                                                                        <table class="data-table">
+                                                                                            <thead>
+                                                                                                <tr>
+                                                                                                    <th>任務名稱</th>
+                                                                                                    <th>產品</th>
+                                                                                                    <th>狀態</th>
+                                                                                                    <th>進度</th>
+                                                                                                </tr>
+                                                                                            </thead>
+                                                                                            <tbody>
+                                                                                                <tr v-for="t in userTasks"
+                                                                                                    :key="t.id">
+                                                                                                    <td>{{ t.title }}
+                                                                                                    </td>
+                                                                                                    <td>{{ t.product }}
+                                                                                                    </td>
+                                                                                                    <td><span
+                                                                                                            :class="'badge badge-'+(t.status=='done'?'success':t.status=='in_progress'?'primary':'warning')">{{
+                                                                                                            statusMap[t.status]
+                                                                                                            }}</span>
+                                                                                                    </td>
+                                                                                                    <td>
+                                                                                                        <div class="progress-bar"
+                                                                                                            style="width:80px">
+                                                                                                            <div class="progress-fill"
+                                                                                                                style="background:#059669"
+                                                                                                                :style="{width:t.progress+'%'}">
+                                                                                                            </div>
+                                                                                                        </div>
+                                                                                                    </td>
+                                                                                                </tr>
+                                                                                                <tr
+                                                                                                    v-if="userTasks.length===0">
+                                                                                                    <td colspan="4"
+                                                                                                        style="text-align:center;color:#999;">
+                                                                                                        ?</td>
+                                                                                                </tr>
+                                                                                            </tbody>
+                                                                                        </table>
+
+                                                                                        <h4 style="margin:24px 0 8px;">
+                                                                                            樣品需求</h4>
+                                                                                            <table class="data-table">
+                                                                                                <thead>
+                                                                                                    <tr>
+                                                                                                        <th>樣品名稱</th>
+                                                                                                        <th>產品</th>
+                                                                                                        <th>狀態</th>
+                                                                                                        <th>狀態</th>
+                                                                                                    </tr>
+                                                                                                </thead>
+                                                                                                <tbody>
+                                                                                                    <tr v-for="s in userSamples"
+                                                                                                        :key="s.id">
+                                                                                                        <td>{{ s.name }}
+                                                                                                        </td>
+                                                                                                        <td>{{ s.product
+                                                                                                            }}</td>
+                                                                                                        <td>{{
+                                                                                                            s.quantity
+                                                                                                            }}</td>
+                                                                                                        <td><span
+                                                                                                                :class="'badge badge-'+(s.status=='completed'?'success':s.status=='in_progress'?'primary':'warning')">{{
+                                                                                                                statusMap[s.status]
+                                                                                                                }}</span>
+                                                                                                        </td>
+                                                                                                    </tr>
+                                                                                                    <tr
+                                                                                                        v-if="userSamples.length===0">
+                                                                                                        <td colspan="4"
+                                                                                                            style="text-align:center;color:#999;">
+                                                                                                            ?</td>
+                                                                                                    </tr>
+                                                                                                </tbody>
+                                                                                            </table>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                <!-- Approvals -->
+                                                                                <div v-if="currentView==='approvals'">
+                                                                                    <div class="card">
+                                                                                        <div class="card-header">
+                                                                                            <div class="card-title">
+                                                                                                簽核審批管理</div>
+                                                                                        </div>
+                                                                                        <table class="data-table">
+                                                                                            <thead>
+                                                                                                <tr>
+                                                                                                    <th>???</th>
+                                                                                                    <th>類型</th>
+                                                                                                    <th>金額</th>
+                                                                                                    <th>狀態</th>
+                                                                                                    <th>操作</th>
+                                                                                                </tr>
+                                                                                            </thead>
+                                                                                            <tbody>
+                                                                                                <tr v-for="a in approvals"
+                                                                                                    :key="a.id">
+                                                                                                    <td>{{ a.title }}
+                                                                                                    </td>
+                                                                                                    <td>{{ a.type }}
+                                                                                                    </td>
+                                                                                                    <td>{{ a.applicant
+                                                                                                        }}</td>
+                                                                                                    <td><span
+                                                                                                            :class="'badge badge-'+(a.status=='approved'?'success':a.status=='pending'?'warning':'danger')">{{
+                                                                                                            statusMap[a.status]
+                                                                                                            }}</span>
+                                                                                                    </td>
+                                                                                                    <td>
+                                                                                                        <div v-if="a.status=='pending' && isAdmin"
+                                                                                                            class="action-btns">
+                                                                                                            <button
+                                                                                                                class="btn btn-primary btn-sm"
+                                                                                                                @click="updateApprovalStatus(a, 'approved')">核准</button>
+                                                                                                            <button
+                                                                                                                class="btn btn-danger btn-sm"
+                                                                                                                @click="updateApprovalStatus(a, 'rejected')">駁回</button>
+                                                                                                        </div>
+                                                                                                    </td>
+                                                                                                </tr>
+                                                                                            </tbody>
+                                                                                        </table>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                <!-- Users -->
+                                                                                <div v-if="currentView==='users'">
+                                                                                    <div class="card">
+                                                                                        <div class="card-header">
+                                                                                            <div class="card-title">
+                                                                                                使用者管理</div>
+                                                                                        </div>
+                                                                                        <table class="data-table">
+                                                                                            <thead>
+                                                                                                <tr>
+                                                                                                    <th>帳號</th>
+                                                                                                    <th>角色</th>
+                                                                                                    <th>???</th>
+                                                                                                    <th>部門</th>
+                                                                                                </tr>
+                                                                                            </thead>
+                                                                                            <tbody>
+                                                                                                <tr v-for="u in users"
+                                                                                                    :key="u.id">
+                                                                                                    <td>{{ u.username }}
+                                                                                                    </td>
+                                                                                                    <td>{{ u.name }}
+                                                                                                    </td>
+                                                                                                    <td>{{ u.dept }}
+                                                                                                    </td>
+                                                                                                    <td><span
+                                                                                                            :class="'badge badge-'+(u.role=='admin'?'danger':u.role=='manager'?'warning':'primary')">{{
+                                                                                                            u.role_name
+                                                                                                            }}</span>
+                                                                                                    </td>
+                                                                                                </tr>
+                                                                                            </tbody>
+                                                                                        </table>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                <!-- Permissions -->
+                                                                                <div v-if="currentView==='permissions'">
+                                                                                    <div class="card" v-if="isAdmin">
+                                                                                        <div class="card-header">
+                                                                                            <div class="card-title">
+                                                                                                權限設定</div><button
+                                                                                                class="btn btn-primary"
+                                                                                                @click="savePermissions">新增</button>
+                                                                                        </div>
+                                                                                        <table class="data-table">
+                                                                                            <thead>
+                                                                                                <tr>
+                                                                                                    <th>功能</th>
+                                                                                                    <th>管理員</th>
+                                                                                                    <th>PM</th>
+                                                                                                    <th>工程師</th>
+                                                                                                    <th>成員</th>
+                                                                                                </tr>
+                                                                                            </thead>
+                                                                                            <tbody>
+                                                                                                <tr v-for="p in permissions"
+                                                                                                    :key="p.feature">
+                                                                                                    <td>{{ p.feature }}
+                                                                                                    </td>
+                                                                                                    <td><input
+                                                                                                            type="checkbox"
+                                                                                                            v-model="p.admin">
+                                                                                                    </td>
+                                                                                                    <td><input
+                                                                                                            type="checkbox"
+                                                                                                            v-model="p.pm">
+                                                                                                    </td>
+                                                                                                    <td><input
+                                                                                                            type="checkbox"
+                                                                                                            v-model="p.engineer">
+                                                                                                    </td>
+                                                                                                    <td><input
+                                                                                                            type="checkbox"
+                                                                                                            v-model="p.member">
+                                                                                                    </td>
+                                                                                                </tr>
+                                                                                            </tbody>
+                                                                                        </table>
+                                                                                    </div>
+                                                                                    <div v-else class="card">
+                                                                                        <p style="color:#666;">
+                                                                                            僅系統管理員可修改權限設定。</p>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+            </template>
+
+            <!-- Phase Edit Modal -->
+            <div v-if="showPhaseModal" class="modal-overlay" @click.self="showPhaseModal=false">
+                <div class="modal">
+                    <div class="modal-header">
+                        編輯進度 - {{ editingPhase?.name }}
+                        <button class="modal-close" @click="showPhaseModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="phase-edit-row">
+                            <label>計劃開始:</label>
+                            <input type="date" v-model="phaseForm.planned_start_date" :disabled="!canEditPlan">
+                        </div>
+                        <div class="phase-edit-row">
+                            <label>計劃結束:</label>
+                            <input type="date" v-model="phaseForm.planned_end_date" :disabled="!canEditPlan">
+                        </div>
+                        <div class="phase-edit-row">
+                            <label>實際開始:</label>
+                            <input type="date" v-model="phaseForm.actual_start_date">
+                        </div>
+                        <div class="phase-edit-row">
+                            <label>實際結束:</label>
+                            <input type="date" v-model="phaseForm.actual_end_date">
+                        </div>
+                        <p v-if="!canEditPlan" style="font-size:12px;color:#666;margin-top:8px;">*
+                            僅系統管理員及PM/PJM可編輯階段資料。</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showPhaseModal=false">取消</button>
+                        <button class="btn btn-primary" @click="savePhaseEdit">新增</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+const { createApp, ref, computed, onMounted, onBeforeUnmount, watch, nextTick } = Vue;
+const app = createApp({
+    setup() {
+        const isLoggedIn = ref(false);
+        const currentUser = ref({});
+        const currentView = ref('dashboard');
+        const loginForm = ref({ username: '', password: '' });
+        const token = ref(localStorage.getItem('token') || '');
+        const ganttView = ref('month');
+        const selectedProject = ref(null);
+        const selectedUser = ref(null);
+        const showPhaseModal = ref(false);
+        const editingPhase = ref(null);
+        const editType = ref('');
+        const phaseForm = ref({});
+
+        // Phase expand: tasks & meetings
+        const expandedPhases = ref({});
+        const phaseTab = ref({});
+        const phaseTasks = ref({});
+        const phaseMeetings = ref({});
+        const newTaskTitle = ref({});
+        const newTaskAssignee = ref({});
+        const newMeetingTitle = ref({});
+        const newMeetingDate = ref({});
+        const newMeetingTime = ref({});
+
+        // Phase projects
+        const phaseProjects = ref({});
+        const newProjectName = ref({});
+        const newProjectOwner = ref({});
+
+        // Product editing
+        const editingProduct = ref(false);
+        const editProductForm = ref({ name: '', type: '' });
+
+        // NPI phase dropdown
+        const showPhaseDropdown = ref(false);
+        const ALL_NPI_PHASES = ['P0', 'C0', 'P1', 'C1', 'P2', 'C2', 'P3', 'MP'];
+
+        const statusMap = {
+            pending: 'Pending',
+            approved: 'Approved',
+            rejected: 'Rejected',
+            in_progress: 'In Progress',
+            completed: 'Completed',
+            planning: 'Planning',
+            active: 'Active',
+            done: 'Done',
+            todo: 'To Do'
+        };
+
+        const roleMap = {
+            admin: 'Admin',
+            pm: 'PM',
+            pjm: 'PJM',
+            lead_engineer: 'Lead Engineer',
+            engineer: 'Engineer',
+            member: 'Member',
+            manager: 'Manager'
+        };
+
+        const isAdmin = computed(() => currentUser.value.role === 'admin');
+        const isPM = computed(() => currentUser.value.role === 'pm' || currentUser.value.role === 'pjm');
+        const canEditPlan = computed(() => isAdmin.value || isPM.value);
+
+        const availablePhases = computed(() => {
+            if (!selectedProject.value || !selectedProject.value.phases_detail) return [];
+            const existing = selectedProject.value.phases_detail.map(p => p.name);
+            return ALL_NPI_PHASES.filter(ph => !existing.includes(ph));
+        });
+
+        const pageTitle = computed(() => {
+            if (currentView.value === 'gantt' && selectedProject.value) {
+                return '甘特圖 - ' + selectedProject.value.name;
+            }
+            const titles = {
+                dashboard: 'Dashboard',
+                gantt: 'Gantt',
+                products: 'Products',
+                samples: 'Samples',
+                projects: 'Projects',
+                tasks: 'Tasks',
+                resources: 'Resources',
+                userTasks: 'User Tasks',
+                approvals: 'Approvals',
+                users: 'Users',
+                permissions: 'Permissions'
+            };
+            return titles[currentView.value] || 'ProMNG';
+        });
+
+        const ganttHeaders = computed(() => {
+            const headers = [];
+            const year = 2026;
+
+            if (ganttView.value === 'day') {
+                for (let month = 1; month <= 12; month++) {
+                    const daysInMonth = new Date(year, month, 0).getDate();
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const date = new Date(year, month - 1, day);
+                        const weekNum = getWeekNumber(date);
+                        headers.push({
+                            key: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+                            label: `${month}/${day}`,
+                            startDate: new Date(year, month - 1, day),
+                            week: weekNum,
+                            offset: 0
+                        });
+                    }
+                }
+            } else if (ganttView.value === 'week') {
+                for (let week = 1; week <= 52; week++) {
+                    const weekStart = getWeekStartDate(year, week);
+                    headers.push({
+                        key: `W${week}`,
+                        label: `W${week}`,
+                        startDate: weekStart,
+                        week: week,
+                        offset: 0
+                    });
+                }
+            } else {
+                for (let month = 1; month <= 12; month++) {
+                    headers.push({
+                        key: `${year}-${String(month).padStart(2, '0')}`,
+                        label: `${month}M`,
+                        startDate: new Date(year, month - 1, 1),
+                        month: month,
+                        offset: 0
+                    });
+                }
+            }
+
+            return headers;
+        });
+
+        function getWeekNumber(date) {
+            const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        }
+
+        function getWeekStartDate(year, week) {
+            const simple = new Date(year, 0, 1 + (week - 1) * 7);
+            const dow = simple.getDay();
+            const ISOweekStart = simple;
+            if (dow <= 4) ISOweekStart.setDate(simple.getDate() - simple.getDay() + 1);
+            else ISOweekStart.setDate(simple.getDate() + 8 - simple.getDay());
+            return ISOweekStart;
+        }
+
+        Date.prototype.daysInMonth = function () {
+            return 32 - new Date(this.getFullYear(), this.getMonth(), 32).getDate();
+        };
+
+        const isDateInRange = (startDate, endDate, key, headerDate) => {
+            if (!startDate || !headerDate) return false;
+            const start = new Date(startDate);
+            const end = endDate ? new Date(endDate) : new Date();
+
+            if (ganttView.value === 'day') {
+                const headerDateObj = new Date(key);
+                return start <= headerDateObj && end >= headerDateObj;
+            } else if (ganttView.value === 'week') {
+                const weekStart = headerDate;
+                const weekEnd = new Date(weekStart);
+                weekEnd.setDate(weekEnd.getDate() + 6);
+                return start <= weekEnd && end >= weekStart;
+            } else {
+                const monthStart = headerDate;
+                const monthEnd = new Date(headerDate.getFullYear(), headerDate.getMonth() + 1, 0);
+                return start <= monthEnd && end >= monthStart;
+            }
+        };
+
+        const showTodayLine = computed(() => ganttView.value !== 'day');
+
+        const isCurrentMonth = (month) => new Date().getMonth() + 1 === month;
+
+        const isCurrentWeek = (week) => {
+            const now = new Date();
+            const start = new Date(now.getFullYear(), 0, 1);
+            const weekNum = Math.ceil(((now - start) / 86400000 + start.getDay() + 1) / 7);
+            return weekNum === week;
+        };
+
+        const isToday = (dayIndex) => {
+            const today = new Date();
+            const start = new Date(2026, 0, 1);
+            const dayOfYear = Math.floor((today - start) / 86400000) + 1;
+            return dayOfYear === dayIndex;
+        };
+
+        const isWeekend = (dayIndex) => {
+            const start = new Date(2026, 0, 1);
+            const date = new Date(start.getTime() + (dayIndex - 1) * 86400000);
+            return date.getDay() === 0 || date.getDay() === 6;
+        };
+
+        const getDayOfMonth = (dayIndex) => {
+            const start = new Date(2026, 0, 1);
+            const date = new Date(start.getTime() + (dayIndex - 1) * 86400000);
+            return date.getDate();
+        };
+
+        const getTodayPosition = () => {
+            const today = new Date();
+            const start = new Date(2026, 0, 1);
+            const dayOfYear = Math.floor((today - start) / 86400000);
+            const cellWidth = 24;
+            return (dayOfYear * cellWidth) + 'px';
+        };
+
+        const getMonthStartDate = (month) => new Date(2026, month - 1, 1);
+        const getMonthEndDate = (month) => new Date(2026, month, 0);
+
+        const isPhaseInMonth = (phase, month, type = 'planned') => {
+            const startKey = type === 'planned' ? 'planned_start_date' : 'actual_start_date';
+            const endKey = type === 'planned' ? 'planned_end_date' : 'actual_end_date';
+
+            if (!phase[startKey]) return false;
+            const phaseStart = new Date(phase[startKey]);
+            const phaseEnd = phase[endKey] ? new Date(phase[endKey]) : new Date();
+            const monthStart = getMonthStartDate(month);
+            const monthEnd = getMonthEndDate(month);
+
+            return phaseStart <= monthEnd && phaseEnd >= monthStart;
+        };
+
+        const isPhaseInWeek = (phase, week, type = 'planned') => {
+            const startKey = type === 'planned' ? 'planned_start_date' : 'actual_start_date';
+            const endKey = type === 'planned' ? 'planned_end_date' : 'actual_end_date';
+
+            if (!phase[startKey]) return false;
+            const phaseStart = new Date(phase[startKey]);
+            const phaseEnd = phase[endKey] ? new Date(phase[endKey]) : new Date();
+
+            const weekStart = getWeekStartDate(2026, week);
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekEnd.getDate() + 6);
+
+            return phaseStart <= weekEnd && phaseEnd >= weekStart;
+        };
+
+        const isPhaseInDay = (phase, dayIndex, type = 'planned') => {
+            const startKey = type === 'planned' ? 'planned_start_date' : 'actual_start_date';
+            const endKey = type === 'planned' ? 'planned_end_date' : 'actual_end_date';
+
+            if (!phase[startKey]) return false;
+            const phaseStart = new Date(phase[startKey]);
+            const phaseEnd = phase[endKey] ? new Date(phase[endKey]) : new Date();
+
+            const start = new Date(2026, 0, 1);
+            const date = new Date(start.getTime() + (dayIndex - 1) * 86400000);
+
+            return phaseStart <= date && phaseEnd >= date;
+        };
+
+        const getPhaseStyle = (phase, index, view, type = 'planned') => {
+            const startKey = type === 'planned' ? 'planned_start_date' : 'actual_start_date';
+            const endKey = type === 'planned' ? 'planned_end_date' : 'actual_end_date';
+
+            if (!phase[startKey]) return { display: 'none' };
+
+            const phaseStart = new Date(phase[startKey]);
+            const phaseEnd = phase[endKey] ? new Date(phase[endKey]) : new Date();
+
+            let startOffset = 0;
+            let width = 80;
+
+            try {
+                if (view === 'month') {
+                    const monthStart = new Date(2026, index - 1, 1);
+                    const monthEnd = new Date(2026, index, 0);
+                    const daysInMonth = monthEnd.getDate();
+
+                    if (phaseStart >= monthStart) {
+                        startOffset = Math.min(80, ((phaseStart.getDate() - 1) / daysInMonth) * 100);
+                    }
+
+                    const effectiveEnd = phaseEnd < monthEnd ? phaseEnd : monthEnd;
+                    if (phaseEnd >= monthStart) {
+                        const endDay = effectiveEnd.getDate();
+                        width = Math.min(90, ((endDay - (phaseStart.getDate())) / daysInMonth) * 100);
+                    }
+                    width = Math.max(width, 20);
+                } else {
+                    startOffset = 5;
+                    width = 90;
+                }
+            } catch (e) {
+                startOffset = 5;
+                width = 80;
+            }
+
+            return {
+                left: startOffset + '%',
+                width: width + '%',
+                position: 'absolute',
+                top: type === 'planned' ? '8px' : '28px',
+                cursor: 'pointer',
+                'z-index': type === 'planned' ? 5 : 6
+            };
+        };
+
+        const getSimpleBarStyle = (startDate, endDate, type) => {
+            if (!startDate) return { display: 'none' };
+            try {
+                const s = new Date(startDate);
+                const e = endDate ? new Date(endDate) : new Date();
+                const base = new Date(2026, 0, 1);
+                const totalDays = 365;
+                const offsetDays = Math.max(0, Math.floor((s - base) / 86400000));
+                let left = 5 + Math.min(75, Math.floor((offsetDays / totalDays) * 75));
+                const durationDays = Math.max(1, Math.ceil((e - s) / 86400000));
+                const width = Math.min(90, Math.max(6, Math.ceil((durationDays / totalDays) * 90)));
+                return {
+                    left: left + '%',
+                    width: width + '%',
+                    position: 'absolute',
+                    top: type === 'planned' ? '8px' : '28px',
+                    cursor: 'pointer',
+                    'z-index': type === 'planned' ? 5 : 6
+                };
+            } catch (err) {
+                return { display: 'none' };
+            }
+        };
+
+        const ganttMonths = [
+            { key: '2026-01', label: 'Jan' },
+            { key: '2026-02', label: 'Feb' },
+            { key: '2026-03', label: 'Mar' },
+            { key: '2026-04', label: 'Apr' },
+            { key: '2026-05', label: 'May' },
+            { key: '2026-06', label: 'Jun' },
+            { key: '2026-07', label: 'Jul' },
+            { key: '2026-08', label: 'Aug' },
+            { key: '2026-09', label: 'Sep' },
+            { key: '2026-10', label: 'Oct' },
+            { key: '2026-11', label: 'Nov' },
+            { key: '2026-12', label: 'Dec' }
+        ];
+
+        const isDateInMonth = (startDate, endDate, monthKey) => {
+            if (!startDate) return false;
+            const start = new Date(startDate);
+            const end = endDate ? new Date(endDate) : new Date();
+            const monthStart = new Date(monthKey + '-01');
+            const monthEnd = new Date(monthKey + '-31');
+            return start <= monthEnd && end >= monthStart;
+        };
+
+        const products = ref([]);
+        const sampleRequests = ref([]);
+        const projects = ref([]);
+        const tasks = ref([]);
+        const users = ref([]);
+        const approvals = ref([]);
+        const permissions = ref([]);
+
+        const activeProjects = computed(() => projects.value.filter(p => p.status === 'active').length);
+        const pendingApprovals = computed(() => approvals.value.filter(a => a.status === 'pending').length);
+        const completedTasks = computed(() => tasks.value.filter(t => t.status === 'done').length);
+        const delayedProducts = computed(() => products.value.filter(p => (p.actual || 0) < (p.planned || 0)).length);
+        const myTasks = computed(() => tasks.value.filter(t => t.owner === currentUser.value.name || currentUser.value.role === 'admin'));
+
+        const userProjects = computed(() => {
+            if (!selectedUser.value) return [];
+            return projects.value.filter(p => p.owner === selectedUser.value.name);
+        });
+
+        const userTasks = computed(() => {
+            if (!selectedUser.value) return [];
+            return tasks.value.filter(t => t.owner === selectedUser.value.name);
+        });
+
+        const userSamples = computed(() => {
+            if (!selectedUser.value) return [];
+            return sampleRequests.value.filter(s => s.requester === selectedUser.value.name);
+        });
+
+        const API_BASE = '/api';
+
+        const apiRequest = async (endpoint, options = {}) => {
+            const headers = { ...(options.headers || {}) };
+            if (token.value) {
+                headers['Authorization'] = `Bearer ${token.value}`;
+            }
+            const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+            if (res.status === 401) {
+                logout();
+            }
+            return res;
+        };
+
+        const fetchJSON = async (endpoint) => {
+            try {
+                const res = await apiRequest(endpoint);
+                if (res.ok) return await res.json();
+            } catch (e) {
+                console.error('API error:', endpoint, e);
+            }
+            return null;
+        };
+
+        const decorateProducts = (prods) => {
+            return (prods || []).map(p => {
+                const phasesDetail = p.phases_detail || [];
+                const phases = p.phases || phasesDetail.map(ph => ph.name || ph.phase).filter(Boolean);
+                return {
+                    ...p,
+                    planned: p.planned_progress ?? p.planned ?? 0,
+                    actual: p.actual_progress ?? p.actual ?? 0,
+                    phases,
+                    phases_detail: phasesDetail
+                };
+            });
+        };
+
+        const decorateUsers = (usrs) => {
+            return (usrs || []).map(u => ({
+                ...u,
+                name: u.full_name,
+                dept: u.dept || u.department || '',
+                role_name: u.role_name || roleMap[u.role] || u.role
+            }));
+        };
+
+        const decorateProjects = (projs) => {
+            return (projs || []).map(p => ({
+                ...p,
+                product: products.value.find(pr => pr.id === p.product_id)?.name || p.product || '-',
+                owner: users.value.find(u => u.id === p.owner_id)?.name || p.owner || '-'
+            }));
+        };
+
+        const decorateTasks = (tsks) => {
+            return (tsks || []).map(t => ({
+                ...t,
+                product: products.value.find(pr => pr.id === t.product_id)?.name || t.product || '-',
+                owner: users.value.find(u => u.id === t.assignee_id)?.name || t.owner || '-'
+            }));
+        };
+
+        const decorateSamples = (samples) => {
+            return (samples || []).map(s => ({
+                ...s,
+                product: products.value.find(pr => pr.id === s.product_id)?.name || s.product || '-',
+                requester: users.value.find(u => u.id === s.requester_id)?.name || s.requester || '-'
+            }));
+        };
+
+        const decorateApprovals = (apprs) => {
+            return (apprs || []).map(a => ({
+                ...a,
+                applicant: users.value.find(u => u.id === a.applicant_id)?.name || a.applicant || '-'
+            }));
+        };
+
+        const loadData = async () => {
+            if (!token.value) return;
+
+            const prods = await fetchJSON('/products');
+            if (prods) products.value = decorateProducts(prods);
+
+            const usrs = await fetchJSON('/users');
+            if (usrs) users.value = decorateUsers(usrs);
+
+            const samplesList = await fetchJSON('/samples');
+            if (samplesList) sampleRequests.value = decorateSamples(samplesList);
+
+            const projs = await fetchJSON('/projects');
+            if (projs) projects.value = decorateProjects(projs);
+
+            const tsks = await fetchJSON('/tasks');
+            if (tsks) tasks.value = decorateTasks(tsks);
+
+            const apprs = await fetchJSON('/approvals');
+            if (apprs) approvals.value = decorateApprovals(apprs);
+
+            const perms = await fetchJSON('/permissions');
+            if (perms) permissions.value = perms.map(p => ({ ...p, pm: p.manager }));
+
+            // Build dashboard charts after all data loaded
+            if (currentView.value === 'dashboard') {
+                nextTick(() => { createAllCharts(); });
+            }
+        };
+
+        const handleLogin = async () => {
+            const params = new URLSearchParams();
+            params.append('username', loginForm.value.username);
+            params.append('password', loginForm.value.password);
+
+            try {
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    token.value = data.access_token;
+                    localStorage.setItem('token', token.value);
+                    currentUser.value = { ...data.user, name: data.user.full_name };
+                    isLoggedIn.value = true;
+                    await loadData();
+                } else {
+                    alert('Invalid username or password.');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                alert('Login failed. Please check the server.');
+            }
+        };
+
+        const logout = () => {
+            isLoggedIn.value = false;
+            token.value = '';
+            currentUser.value = {};
+            localStorage.removeItem('token');
+            loginForm.value = { username: '', password: '' };
+        };
+
+        const restoreSession = async () => {
+            if (!token.value) return;
+            const res = await apiRequest('/me');
+            if (res && res.ok) {
+                const user = await res.json();
+                currentUser.value = { ...user, name: user.full_name };
+                isLoggedIn.value = true;
+                await loadData();
+            } else {
+                logout();
+            }
+        };
+
+        onMounted(restoreSession);
+
+        const chooseItem = (items, labelKey, title) => {
+            if (!items || items.length === 0) {
+                alert(`${title} list is empty.`);
+                return null;
+            }
+            const message = items.map((item, idx) => `${idx + 1}. ${item[labelKey]}`).join('\n');
+            const input = prompt(`${title}:\n${message}\nEnter number:`, '1');
+            const index = parseInt(input || '', 10) - 1;
+            if (Number.isNaN(index) || index < 0 || index >= items.length) return null;
+            return items[index];
+        };
+
+        const addProduct = async () => {
+            const name = prompt('Product name:');
+            if (!name) return;
+            const type = prompt('Product type (optional):', '') || '';
+
+            const res = await apiRequest('/products', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, type })
+            });
+
+            if (res.ok) {
+                await loadData();
+            } else {
+                alert('Failed to create product.');
+            }
+        };
+
+        const deleteProduct = async (id) => {
+            if (!confirm('Delete this product?')) return;
+            const res = await apiRequest(`/products/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                products.value = products.value.filter(p => p.id !== id);
+            } else {
+                alert('Failed to delete product.');
+            }
+        };
+
+        const addSample = async () => {
+            const name = prompt('Sample request name:');
+            if (!name) return;
+            const product = chooseItem(products.value, 'name', 'Select product');
+            if (!product) return;
+            const quantity = parseInt(prompt('Quantity:', '1') || '1', 10) || 1;
+            const deliveryDate = prompt('Delivery date (YYYY-MM-DD, optional):', '') || null;
+
+            const requester = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', 'Select requester');
+            if (!requester) return;
+
+            const payload = {
+                name,
+                product_id: product.id,
+                requester_id: requester.id,
+                quantity
+            };
+            if (deliveryDate) payload.delivery_date = deliveryDate;
+
+            const res = await apiRequest('/samples', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                await loadData();
+            } else {
+                alert('Failed to create sample request.');
+            }
+        };
+
+        const addProject = async () => {
+            const name = prompt('Project name:');
+            if (!name) return;
+            const product = chooseItem(products.value, 'name', 'Select product');
+            if (!product) return;
+            const owner = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', 'Select owner');
+            if (!owner) return;
+
+            const payload = {
+                name,
+                description: '',
+                product_id: product.id,
+                owner_id: owner.id
+            };
+
+            const res = await apiRequest('/projects', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                await loadData();
+            } else {
+                alert('Failed to create project.');
+            }
+        };
+
+        const addTask = async () => {
+            const title = prompt('Task title:');
+            if (!title) return;
+            const project = chooseItem(projects.value, 'name', 'Select project');
+            if (!project) return;
+            const assignee = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', 'Select assignee');
+            if (!assignee) return;
+
+            const payload = {
+                title,
+                description: '',
+                project_id: project.id,
+                product_id: project.product_id,
+                assignee_id: assignee.id,
+                priority: 'medium'
+            };
+
+            const res = await apiRequest('/tasks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                await loadData();
+            } else {
+                alert('Failed to create task.');
+            }
+        };
+
+        const updateApprovalStatus = async (approval, status) => {
+            const res = await apiRequest(`/approvals/${approval.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            if (res.ok) {
+                approval.status = status;
+            } else {
+                alert('Failed to update approval.');
+            }
+        };
+
+        const goDashboard = () => { currentView.value = 'dashboard'; selectedProject.value = null; };
+        const clearProjectSelect = () => { selectedProject.value = null; };
+
+        const selectProject = (p) => { selectedProject.value = p; currentView.value = 'gantt'; };
+        const viewProjectGantt = (p) => { selectedProject.value = p; currentView.value = 'gantt'; };
+        const viewProjectGanttByName = (name) => {
+            const p = products.value.find(pr => pr.name === name);
+            if (p) selectProject(p);
+        };
+
+        const editPhase = (phase, type) => {
+            editingPhase.value = phase;
+            editType.value = type || '';
+            phaseForm.value = { ...phase };
+            showPhaseModal.value = true;
+        };
+
+        const savePhaseEdit = async () => {
+            if (editingPhase.value && selectedProject.value) {
+                const phaseData = { ...phaseForm.value };
+                Object.assign(editingPhase.value, phaseData);
+
+                try {
+                    const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${editingPhase.value.id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(phaseData)
+                    });
+                    if (!res.ok) {
+                        alert('Failed to save phase update.');
+                    }
+                } catch (e) {
+                    console.error('Save phase error:', e);
+                }
+
+                let completed = 0;
+                let total = 0;
+                selectedProject.value.phases_detail.forEach(ph => {
+                    if (ph.planned_start_date && ph.planned_end_date) {
+                        const plannedStart = new Date(ph.planned_start_date);
+                        const plannedEnd = new Date(ph.planned_end_date);
+                        const plannedDays = (plannedEnd - plannedStart) / 86400000;
+                        total += plannedDays;
+
+                        if (ph.actual_end_date) {
+                            const actualStart = new Date(ph.actual_start_date || ph.planned_start_date);
+                            const actualEnd = new Date(ph.actual_end_date);
+                            completed += (actualEnd - actualStart) / 86400000;
+                        } else if (ph.actual_start_date) {
+                            const now = new Date();
+                            const actualStart = new Date(ph.actual_start_date);
+                            completed += (now - actualStart) / 86400000;
+                        }
+                    }
+                });
+
+                selectedProject.value.actual = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+
+                try {
+                    await apiRequest(`/products/${selectedProject.value.id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ actual_progress: selectedProject.value.actual })
+                    });
+                } catch (e) { }
+            }
+            showPhaseModal.value = false;
+        };
+
+        const savePhaseInline = async (phase) => {
+            if (!selectedProject.value) return;
+            const phaseData = {
+                planned_start_date: phase.planned_start_date || null,
+                planned_end_date: phase.planned_end_date || null,
+                actual_start_date: phase.actual_start_date || null,
+                actual_end_date: phase.actual_end_date || null,
+                content: phase.content || ''
+            };
+
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phase.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(phaseData)
+                });
+                if (!res.ok) {
+                    alert('儲存失敗');
+                    return;
+                }
+            } catch (e) {
+                console.error('Save phase inline error:', e);
+                alert('儲存失敗');
+                return;
+            }
+
+            // Recalculate progress
+            let completed = 0;
+            let total = 0;
+            selectedProject.value.phases_detail.forEach(ph => {
+                if (ph.planned_start_date && ph.planned_end_date) {
+                    const plannedStart = new Date(ph.planned_start_date);
+                    const plannedEnd = new Date(ph.planned_end_date);
+                    const plannedDays = (plannedEnd - plannedStart) / 86400000;
+                    total += plannedDays;
+
+                    if (ph.actual_end_date) {
+                        const actualStart = new Date(ph.actual_start_date || ph.planned_start_date);
+                        const actualEnd = new Date(ph.actual_end_date);
+                        completed += (actualEnd - actualStart) / 86400000;
+                    } else if (ph.actual_start_date) {
+                        const now = new Date();
+                        const actualStart = new Date(ph.actual_start_date);
+                        completed += (now - actualStart) / 86400000;
+                    }
+                }
+            });
+
+            selectedProject.value.actual = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+
+            try {
+                await apiRequest(`/products/${selectedProject.value.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ actual_progress: selectedProject.value.actual })
+                });
+            } catch (e) { }
+        };
+
+        // ========== Phase Tasks & Meetings Functions ==========
+
+        const togglePhaseExpand = async (phase) => {
+            const id = phase.id;
+            if (expandedPhases.value[id]) {
+                expandedPhases.value[id] = false;
+                return;
+            }
+            expandedPhases.value[id] = true;
+            if (!phaseTab.value[id]) phaseTab.value[id] = 'tasks';
+            await loadPhaseTasks(phase);
+            await loadPhaseMeetings(phase);
+            await loadPhaseProjects(phase);
+        };
+
+        const loadPhaseTasks = async (phase) => {
+            if (!selectedProject.value) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phase.id}/tasks`);
+                if (res.ok) {
+                    const data = await res.json();
+                    phaseTasks.value[phase.id] = data;
+                }
+            } catch (e) { console.error('Load phase tasks error:', e); }
+        };
+
+        const loadPhaseMeetings = async (phase) => {
+            if (!selectedProject.value) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phase.id}/meetings`);
+                if (res.ok) {
+                    const data = await res.json();
+                    phaseMeetings.value[phase.id] = data;
+                }
+            } catch (e) { console.error('Load phase meetings error:', e); }
+        };
+
+        const getPhaseTaskList = (phase) => {
+            return phaseTasks.value[phase.id] || [];
+        };
+
+        const getPhaseMeetingList = (phase) => {
+            return phaseMeetings.value[phase.id] || [];
+        };
+
+        const phaseTaskCount = (phase) => {
+            return (phaseTasks.value[phase.id] || []).length;
+        };
+
+        const phaseMeetingCount = (phase) => {
+            return (phaseMeetings.value[phase.id] || []).length;
+        };
+
+        const addPhaseTask = async (phase) => {
+            const title = newTaskTitle.value[phase.id];
+            if (!title || !title.trim()) return;
+            const assigneeId = newTaskAssignee.value[phase.id] || null;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phase.id}/tasks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title: title.trim(), assignee_id: assigneeId })
+                });
+                if (res.ok) {
+                    newTaskTitle.value[phase.id] = '';
+                    newTaskAssignee.value[phase.id] = '';
+                    await loadPhaseTasks(phase);
+                }
+            } catch (e) { console.error('Add phase task error:', e); }
+        };
+
+        const updatePhaseTask = async (task, newStatus) => {
+            try {
+                await apiRequest(`/products/${selectedProject.value.id}/tasks/${task.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                task.status = newStatus;
+            } catch (e) { console.error('Update phase task error:', e); }
+        };
+
+        const deletePhaseTask = async (phase, task) => {
+            if (!confirm('確定刪除此任務？')) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/tasks/${task.id}`, {
+                    method: 'DELETE'
+                });
+                if (res.ok) {
+                    await loadPhaseTasks(phase);
+                }
+            } catch (e) { console.error('Delete phase task error:', e); }
+        };
+
+        const addPhaseMeeting = async (phase) => {
+            const title = newMeetingTitle.value[phase.id];
+            if (!title || !title.trim()) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phase.id}/meetings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title: title.trim(),
+                        meeting_date: newMeetingDate.value[phase.id] || '',
+                        meeting_time: newMeetingTime.value[phase.id] || ''
+                    })
+                });
+                if (res.ok) {
+                    newMeetingTitle.value[phase.id] = '';
+                    newMeetingDate.value[phase.id] = '';
+                    newMeetingTime.value[phase.id] = '';
+                    await loadPhaseMeetings(phase);
+                }
+            } catch (e) { console.error('Add phase meeting error:', e); }
+        };
+
+        const deletePhaseMeeting = async (phase, meeting) => {
+            if (!confirm('確定刪除此會議？')) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/meetings/${meeting.id}`, {
+                    method: 'DELETE'
+                });
+                if (res.ok) {
+                    await loadPhaseMeetings(phase);
+                }
+            } catch (e) { console.error('Delete phase meeting error:', e); }
+        };
+
+        // ========== Phase Projects Functions ==========
+
+        const loadPhaseProjects = async (phase) => {
+            if (!selectedProject.value) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phase.id}/projects`);
+                if (res.ok) {
+                    const data = await res.json();
+                    phaseProjects.value[phase.id] = data;
+                }
+            } catch (e) { console.error('Load phase projects error:', e); }
+        };
+
+        const getPhaseProjectList = (phase) => {
+            return phaseProjects.value[phase.id] || [];
+        };
+
+        const phaseProjectCount = (phase) => {
+            return (phaseProjects.value[phase.id] || []).length;
+        };
+
+        const addPhaseProject = async (phase) => {
+            const name = newProjectName.value[phase.id];
+            if (!name || !name.trim()) return;
+            const ownerId = newProjectOwner.value[phase.id] || null;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phase.id}/projects`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name.trim(), owner_id: ownerId })
+                });
+                if (res.ok) {
+                    newProjectName.value[phase.id] = '';
+                    newProjectOwner.value[phase.id] = '';
+                    await loadPhaseProjects(phase);
+                    await loadData();
+                }
+            } catch (e) { console.error('Add phase project error:', e); }
+        };
+
+        const updatePhaseProject = async (project, newStatus) => {
+            try {
+                await apiRequest(`/products/${selectedProject.value.id}/projects/${project.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                project.status = newStatus;
+            } catch (e) { console.error('Update phase project error:', e); }
+        };
+
+        const deletePhaseProject = async (phase, project) => {
+            if (!confirm('確定刪除此專案？')) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/projects/${project.id}`, {
+                    method: 'DELETE'
+                });
+                if (res.ok) {
+                    await loadPhaseProjects(phase);
+                    await loadData();
+                }
+            } catch (e) { console.error('Delete phase project error:', e); }
+        };
+
+        // ========== NPI Phase Management ==========
+
+        const addNpiPhase = async (phaseName) => {
+            if (!selectedProject.value) return;
+            showPhaseDropdown.value = false;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/phases`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ product_id: selectedProject.value.id, phase: phaseName, status: 'pending' })
+                });
+                if (res.ok) {
+                    // Reload product data
+                    const prods = await fetchJSON('/products');
+                    if (prods) products.value = decorateProducts(prods);
+                    // Update selectedProject reference
+                    const updated = products.value.find(p => p.id === selectedProject.value.id);
+                    if (updated) selectedProject.value = updated;
+                }
+            } catch (e) { console.error('Add NPI phase error:', e); }
+        };
+
+        const deleteNpiPhase = async (phase) => {
+            if (!confirm(`確定刪除 ${phase.name} 階段？此操作將一併刪除該階段的所有專案、任務及會議。`)) return;
+            if (!selectedProject.value) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}/phases/${phase.id}`, {
+                    method: 'DELETE'
+                });
+                if (res.ok) {
+                    const prods = await fetchJSON('/products');
+                    if (prods) products.value = decorateProducts(prods);
+                    const updated = products.value.find(p => p.id === selectedProject.value.id);
+                    if (updated) selectedProject.value = updated;
+                }
+            } catch (e) { console.error('Delete NPI phase error:', e); }
+        };
+
+        // ========== Product Editing ==========
+
+        const startEditProduct = () => {
+            editProductForm.value = {
+                name: selectedProject.value.name,
+                type: selectedProject.value.type || ''
+            };
+            editingProduct.value = true;
+        };
+
+        const saveEditProduct = async () => {
+            if (!selectedProject.value || !editProductForm.value.name.trim()) return;
+            try {
+                const res = await apiRequest(`/products/${selectedProject.value.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: editProductForm.value.name.trim(), type: editProductForm.value.type.trim() })
+                });
+                if (res.ok) {
+                    selectedProject.value.name = editProductForm.value.name.trim();
+                    selectedProject.value.type = editProductForm.value.type.trim();
+                    editingProduct.value = false;
+                    await loadData();
+                }
+            } catch (e) { console.error('Save product edit error:', e); }
+        };
+
+        const viewUserTasks = (user) => {
+            selectedUser.value = user;
+            currentView.value = 'userTasks';
+        };
+
+        const getUserByName = (name) => users.value.find(u => u.name === name || u.full_name === name || u.username === name);
+
+        const savePermissions = async () => {
+            if (!token.value) return;
+            let success = true;
+            for (const p of permissions.value) {
+                try {
+                    const res = await apiRequest(`/permissions/${encodeURIComponent(p.feature)}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            feature: p.feature,
+                            admin: p.admin,
+                            manager: p.pm ?? p.manager,
+                            engineer: p.engineer,
+                            member: p.member
+                        })
+                    });
+                    if (!res.ok) success = false;
+                } catch (e) {
+                    console.error('Failed to save permission mapping for', p.feature, e);
+                    success = false;
+                }
+            }
+            if (success) alert('Permissions saved.');
+            else alert('Some permissions failed to save.');
+        };
+
+        const saveData = () => { };
+
+        // ========== Dashboard Chart Computed Properties ==========
+
+        const chartProductProgressData = computed(() => {
+            const prods = products.value.slice(0, 12);
+            return {
+                labels: prods.map(p => p.name ? (p.name.length > 10 ? p.name.substring(0, 10) + '…' : p.name) : '未命名'),
+                planned: prods.map(p => p.planned || 0),
+                actual: prods.map(p => p.actual || 0)
+            };
+        });
+
+        const chartTaskStatusData = computed(() => {
+            const todo = tasks.value.filter(t => t.status === 'todo' || t.status === 'pending').length;
+            const inProgress = tasks.value.filter(t => t.status === 'in_progress').length;
+            const done = tasks.value.filter(t => t.status === 'done' || t.status === 'completed').length;
+            return { labels: ['待辦', '進行中', '已完成'], data: [todo, inProgress, done] };
+        });
+
+        const chartTaskPriorityData = computed(() => {
+            const high = tasks.value.filter(t => t.priority === 'high').length;
+            const medium = tasks.value.filter(t => t.priority === 'medium' || !t.priority).length;
+            const low = tasks.value.filter(t => t.priority === 'low').length;
+            return { labels: ['高', '中', '低'], data: [high, medium, low] };
+        });
+
+        const chartApprovalStatusData = computed(() => {
+            const pending = approvals.value.filter(a => a.status === 'pending').length;
+            const approved = approvals.value.filter(a => a.status === 'approved').length;
+            const rejected = approvals.value.filter(a => a.status === 'rejected').length;
+            return { labels: ['待審核', '已核准', '已駁回'], data: [pending, approved, rejected] };
+        });
+
+        const chartSampleStatusData = computed(() => {
+            const pending = sampleRequests.value.filter(s => s.status === 'pending').length;
+            const inProg = sampleRequests.value.filter(s => s.status === 'in_progress').length;
+            const completed = sampleRequests.value.filter(s => s.status === 'completed').length;
+            const cancelled = sampleRequests.value.filter(s => s.status === 'cancelled').length;
+            return { labels: ['待處理', '進行中', '已完成', '已取消'], data: [pending, inProg, completed, cancelled] };
+        });
+
+        const chartTeamWorkloadData = computed(() => {
+            const userTaskMap = {};
+            tasks.value.forEach(t => {
+                const name = t.assignee_name || t.owner || '未分配';
+                userTaskMap[name] = (userTaskMap[name] || 0) + 1;
+            });
+            const sorted = Object.entries(userTaskMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            return { labels: sorted.map(s => s[0]), data: sorted.map(s => s[1]) };
+        });
+
+        // ========== Chart Lifecycle Management ==========
+
+        const chartInstances = {};
+        const chartFont = "'Microsoft JhengHei', 'PingFang TC', Arial, sans-serif";
+
+        const destroyAllCharts = () => {
+            Object.keys(chartInstances).forEach(key => {
+                if (chartInstances[key]) {
+                    chartInstances[key].destroy();
+                    chartInstances[key] = null;
+                }
+            });
+        };
+
+        const createAllCharts = () => {
+            destroyAllCharts();
+            if (typeof Chart === 'undefined') return;
+
+            Chart.defaults.font.family = chartFont;
+            Chart.defaults.font.size = 13;
+
+            // 1. Product Progress — Grouped Bar
+            const ctx1 = document.getElementById('chartProductProgress');
+            if (ctx1) {
+                const d = chartProductProgressData.value;
+                chartInstances.productProgress = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: d.labels,
+                        datasets: [
+                            { label: '計劃進度 %', data: d.planned, backgroundColor: 'rgba(156, 163, 175, 0.7)', borderColor: 'rgba(156, 163, 175, 1)', borderWidth: 1 },
+                            { label: '實際進度 %', data: d.actual, backgroundColor: 'rgba(59, 130, 246, 0.7)', borderColor: 'rgba(59, 130, 246, 1)', borderWidth: 1 }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { position: 'top' } },
+                        scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+                    }
+                });
+            }
+
+            // 2. Task Status — Doughnut
+            const ctx2 = document.getElementById('chartTaskStatus');
+            if (ctx2) {
+                const d = chartTaskStatusData.value;
+                chartInstances.taskStatus = new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: d.labels,
+                        datasets: [{ data: d.data, backgroundColor: ['rgba(251, 191, 36, 0.8)', 'rgba(59, 130, 246, 0.8)', 'rgba(16, 185, 129, 0.8)'], borderWidth: 2, borderColor: '#fff' }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } },
+                        cutout: '55%'
+                    }
+                });
+            }
+
+            // 3. Task Priority — Pie
+            const ctx3 = document.getElementById('chartTaskPriority');
+            if (ctx3) {
+                const d = chartTaskPriorityData.value;
+                chartInstances.taskPriority = new Chart(ctx3, {
+                    type: 'pie',
+                    data: {
+                        labels: d.labels,
+                        datasets: [{ data: d.data, backgroundColor: ['rgba(220, 38, 38, 0.8)', 'rgba(251, 191, 36, 0.8)', 'rgba(16, 185, 129, 0.8)'], borderWidth: 2, borderColor: '#fff' }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            }
+
+            // 4. Approval Status — Doughnut
+            const ctx4 = document.getElementById('chartApprovalStatus');
+            if (ctx4) {
+                const d = chartApprovalStatusData.value;
+                chartInstances.approvalStatus = new Chart(ctx4, {
+                    type: 'doughnut',
+                    data: {
+                        labels: d.labels,
+                        datasets: [{ data: d.data, backgroundColor: ['rgba(251, 191, 36, 0.8)', 'rgba(16, 185, 129, 0.8)', 'rgba(220, 38, 38, 0.8)'], borderWidth: 2, borderColor: '#fff' }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } },
+                        cutout: '55%'
+                    }
+                });
+            }
+
+            // 5. Sample Status — Doughnut
+            const ctx5 = document.getElementById('chartSampleStatus');
+            if (ctx5) {
+                const d = chartSampleStatusData.value;
+                chartInstances.sampleStatus = new Chart(ctx5, {
+                    type: 'doughnut',
+                    data: {
+                        labels: d.labels,
+                        datasets: [{ data: d.data, backgroundColor: ['rgba(251, 191, 36, 0.8)', 'rgba(59, 130, 246, 0.8)', 'rgba(16, 185, 129, 0.8)', 'rgba(156, 163, 175, 0.8)'], borderWidth: 2, borderColor: '#fff' }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } },
+                        cutout: '55%'
+                    }
+                });
+            }
+
+            // 6. Team Workload — Horizontal Bar
+            const ctx6 = document.getElementById('chartTeamWorkload');
+            if (ctx6) {
+                const d = chartTeamWorkloadData.value;
+                chartInstances.teamWorkload = new Chart(ctx6, {
+                    type: 'bar',
+                    data: {
+                        labels: d.labels,
+                        datasets: [{ label: '任務數量', data: d.data, backgroundColor: 'rgba(99, 102, 241, 0.7)', borderColor: 'rgba(99, 102, 241, 1)', borderWidth: 1 }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                    }
+                });
+            }
+        };
+
+        const updateAllCharts = () => {
+            if (!chartInstances.productProgress) { createAllCharts(); return; }
+
+            // Update Product Progress
+            if (chartInstances.productProgress) {
+                const d = chartProductProgressData.value;
+                chartInstances.productProgress.data.labels = d.labels;
+                chartInstances.productProgress.data.datasets[0].data = d.planned;
+                chartInstances.productProgress.data.datasets[1].data = d.actual;
+                chartInstances.productProgress.update('none');
+            }
+            // Update Task Status
+            if (chartInstances.taskStatus) {
+                const d = chartTaskStatusData.value;
+                chartInstances.taskStatus.data.labels = d.labels;
+                chartInstances.taskStatus.data.datasets[0].data = d.data;
+                chartInstances.taskStatus.update('none');
+            }
+            // Update Task Priority
+            if (chartInstances.taskPriority) {
+                const d = chartTaskPriorityData.value;
+                chartInstances.taskPriority.data.labels = d.labels;
+                chartInstances.taskPriority.data.datasets[0].data = d.data;
+                chartInstances.taskPriority.update('none');
+            }
+            // Update Approval Status
+            if (chartInstances.approvalStatus) {
+                const d = chartApprovalStatusData.value;
+                chartInstances.approvalStatus.data.labels = d.labels;
+                chartInstances.approvalStatus.data.datasets[0].data = d.data;
+                chartInstances.approvalStatus.update('none');
+            }
+            // Update Sample Status
+            if (chartInstances.sampleStatus) {
+                const d = chartSampleStatusData.value;
+                chartInstances.sampleStatus.data.labels = d.labels;
+                chartInstances.sampleStatus.data.datasets[0].data = d.data;
+                chartInstances.sampleStatus.update('none');
+            }
+            // Update Team Workload
+            if (chartInstances.teamWorkload) {
+                const d = chartTeamWorkloadData.value;
+                chartInstances.teamWorkload.data.labels = d.labels;
+                chartInstances.teamWorkload.data.datasets[0].data = d.data;
+                chartInstances.teamWorkload.update('none');
+            }
+        };
+
+        // ========== Chart Watchers & Lifecycle ==========
+
+        watch(currentView, (newView, oldView) => {
+            if (newView === 'dashboard') {
+                nextTick(() => { createAllCharts(); });
+            } else if (oldView === 'dashboard') {
+                destroyAllCharts();
+            }
+        });
+
+        watch([products, tasks, approvals, sampleRequests, users], () => {
+            if (currentView.value === 'dashboard') {
+                nextTick(() => { updateAllCharts(); });
+            }
+        }, { deep: true });
+
+        onBeforeUnmount(() => {
+            destroyAllCharts();
+        });
+
+        return {
+            isLoggedIn, currentUser, currentView, loginForm, pageTitle, ganttView, ganttHeaders, ganttMonths,
+            products, sampleRequests, projects, tasks, users, approvals, permissions,
+            activeProjects, pendingApprovals, completedTasks, delayedProducts, myTasks,
+            selectedProject, selectedUser, userProjects, userTasks, userSamples,
+            showPhaseModal, editingPhase, editType, phaseForm, isAdmin, canEditPlan,
+            statusMap, roleMap, availablePhases,
+            // Phase expand refs
+            expandedPhases, phaseTab, phaseTasks, phaseMeetings, phaseProjects,
+            newTaskTitle, newTaskAssignee, newMeetingTitle, newMeetingDate, newMeetingTime,
+            newProjectName, newProjectOwner,
+            // Product editing
+            editingProduct, editProductForm, showPhaseDropdown,
+            handleLogin, logout, goDashboard, clearProjectSelect,
+            selectProject, viewProjectGantt, viewProjectGanttByName,
+            editPhase, savePhaseEdit, savePhaseInline, viewUserTasks, getUserByName, isDateInRange, isDateInMonth,
+            showTodayLine, isCurrentMonth, isCurrentWeek, isToday, isWeekend, getDayOfMonth, getTodayPosition,
+            isPhaseInMonth, isPhaseInWeek, isPhaseInDay, getPhaseStyle, getSimpleBarStyle,
+            // Phase task & meeting functions
+            togglePhaseExpand, loadPhaseTasks, loadPhaseMeetings,
+            getPhaseTaskList, getPhaseMeetingList, phaseTaskCount, phaseMeetingCount,
+            addPhaseTask, updatePhaseTask, deletePhaseTask,
+            addPhaseMeeting, deletePhaseMeeting,
+            // Phase project functions
+            loadPhaseProjects, getPhaseProjectList, phaseProjectCount,
+            addPhaseProject, updatePhaseProject, deletePhaseProject,
+            // NPI phase management
+            addNpiPhase, deleteNpiPhase,
+            // Product editing functions
+            startEditProduct, saveEditProduct,
+            savePermissions, saveData, addProduct, deleteProduct, addSample, addProject, addTask,
+            updateApprovalStatus
+        };
+    }
+});
+app.use(ElementPlus);
+app.mount('#app');
+</script>
+</body>
+
+</html>
+
+
+
+
+
+
+
