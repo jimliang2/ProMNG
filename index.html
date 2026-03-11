@@ -1925,6 +1925,9 @@
                                 <div class="nav-item" :class="{active:currentView==='approvals'}"
                                     @click="currentView='approvals'">簽核審批
                                 </div>
+                                <div class="nav-item" :class="{active:currentView==='customers'}"
+                                    @click="currentView='customers'">客戶管理
+                                </div>
                                 <div v-if="isAdmin" class="nav-item" :class="{active:currentView==='users'}"
                                     @click="currentView='users'">
                                     使用者管理</div>
@@ -1936,12 +1939,29 @@
                             <div class="main" :class="{'gantt-compact': currentView==='gantt' && selectedProject}">
                                 <div class="topbar" v-show="pageTitle">
                                     <div class="topbar-title">{{ pageTitle }}</div>
-                                    <div>{{ currentUser.full_name }} <span class="badge badge-primary"
-                                            style="margin-left:8px;">{{
+                                    <div style="display:flex;align-items:center;gap:8px;">
+                                        <div style="position:relative;">
+                                            <button @click="showNotifications = !showNotifications" class="btn btn-secondary" style="position:relative;padding:4px 10px;" title="通知">
+                                                🔔
+                                                <span v-if="notificationCount > 0" style="position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;font-size:10px;padding:1px 5px;border-radius:10px;min-width:16px;text-align:center;">{{ notificationCount }}</span>
+                                            </button>
+                                            <div v-if="showNotifications" style="position:absolute;right:0;top:36px;width:320px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.12);z-index:9999;max-height:400px;overflow-y:auto;">
+                                                <div style="padding:12px 16px;border-bottom:1px solid #e5e7eb;font-weight:600;font-size:14px;">通知中心</div>
+                                                <div v-if="notifications.length === 0" style="padding:24px;text-align:center;color:#9ca3af;font-size:13px;">🎉 無待處理事項</div>
+                                                <div v-for="n in notifications" :key="n.id" style="padding:10px 16px;border-bottom:1px solid #f3f4f6;font-size:13px;cursor:pointer;" @click="n.action ? n.action() : null; showNotifications=false">
+                                                    <div style="display:flex;align-items:center;gap:6px;">
+                                                        <span>{{ n.icon }}</span>
+                                                        <span style="font-weight:500;">{{ n.title }}</span>
+                                                    </div>
+                                                    <div style="color:#6b7280;margin-top:2px;">{{ n.desc }}</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {{ currentUser.full_name }} <span class="badge badge-primary">{{
                                             roleMap[currentUser.role] }}</span>
-                                            <button @click="openProfileModal" class="btn btn-secondary" style="margin-left:8px;">個人設定</button>
+                                            <button @click="openProfileModal" class="btn btn-secondary">個人設定</button>
                                             <button @click="logout"
-                                            class="btn btn-secondary" style="margin-left:4px;">登出</button></div>
+                                            class="btn btn-secondary">登出</button></div>
                                 </div>
 
                                 <div class="content">
@@ -2479,7 +2499,8 @@
                                                                 <div class="card">
                                                                     <div class="card-header">
                                                                         <div class="card-title">產品開發</div>
-                                                                        <div style="display:flex;gap:8px;">
+                                                                        <div style="display:flex;gap:8px;align-items:center;">
+                                                                            <input type="text" v-model="searchProduct" placeholder="🔍 搜尋產品..." style="padding:4px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;width:160px;">
                                                                             <button class="btn btn-secondary" @click="exportCSV('products')">📥 匯出 CSV</button>
                                                                             <button class="btn btn-primary" @click="addProduct">+ 新增</button>
                                                                         </div>
@@ -2502,7 +2523,7 @@
                                                                             </tr>
                                                                         </thead>
                                                                         <tbody>
-                                                                            <tr v-for="p in products" :key="p.id">
+                                                                            <tr v-for="p in filteredProducts" :key="p.id">
                                                                                 <td class="td-name">
                                                                                     <strong class="clickable" @click="viewProjectGantt(p)">{{ p.name }}</strong>
                                                                                 </td>
@@ -2595,7 +2616,7 @@
                                                                                 </tr>
                                                                             </thead>
                                                                             <tbody>
-                                                                                <tr v-for="s in sampleRequests"
+                                                                                <tr v-for="s in filteredSamples"
                                                                                     :key="s.id">
                                                                                     <td>{{ s.name }}</td>
                                                                                     <td>{{ s.product }}</td>
@@ -2702,6 +2723,13 @@
                                                                                             <option value="done">已完成</option>
                                                                                         </select>
                                                                                     </template>
+                                                                                    <input type="text" v-model="searchTask" placeholder="🔍 搜尋任務..." style="padding:4px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;width:140px;">
+                                                                                    <select v-model="filterTaskStatus" style="padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;">
+                                                                                        <option value="">全部狀態</option>
+                                                                                        <option value="todo">待辦</option>
+                                                                                        <option value="in_progress">進行中</option>
+                                                                                        <option value="done">已完成</option>
+                                                                                    </select>
                                                                                     <button class="btn btn-secondary" @click="exportCSV('tasks')">📥 匯出 CSV</button>
                                                                                     <button class="btn btn-primary" @click="addTask">+ 新增</button>
                                                                                 </div>
@@ -2720,7 +2748,7 @@
                                                                                         </tr>
                                                                                     </thead>
                                                                                     <tbody>
-                                                                                        <tr v-for="t in tasks" :key="t.id" :style="isTaskOverdue(t) ? 'background:#fef2f2' : ''">
+                                                                                        <tr v-for="t in filteredTasks" :key="t.id" :style="isTaskOverdue(t) ? 'background:#fef2f2' : ''">
                                                                                             <td><input type="checkbox" :value="t.id" v-model="selectedTaskIds"></td>
                                                                                             <td>{{ t.title }}</td>
                                                                                             <td>{{ t.product }}</td>
@@ -2930,7 +2958,14 @@
                                                                                         <div class="card-header">
                                                                                             <div class="card-title">
                                                                                                 簽核審批管理</div>
-                                                                                            <div style="display:flex;gap:8px;">
+                                                                                            <div style="display:flex;gap:8px;align-items:center;">
+                                                                                                <input type="text" v-model="searchApproval" placeholder="🔍 搜尋簽核..." style="padding:4px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;width:140px;">
+                                                                                                <select v-model="filterApprovalStatus" style="padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;">
+                                                                                                    <option value="">全部狀態</option>
+                                                                                                    <option value="pending">待審核</option>
+                                                                                                    <option value="approved">已核准</option>
+                                                                                                    <option value="rejected">已駁回</option>
+                                                                                                </select>
                                                                                                 <button class="btn btn-secondary" @click="exportCSV('approvals')">📥 匯出 CSV</button>
                                                                                                 <button class="btn btn-primary" @click="addApproval()">+ 新增</button>
                                                                                             </div>
@@ -2948,7 +2983,7 @@
                                                                                                 </tr>
                                                                                             </thead>
                                                                                             <tbody>
-                                                                                                <tr v-for="a in approvals"
+                                                                                                <tr v-for="a in filteredApprovals"
                                                                                                     :key="a.id">
                                                                                                     <td>{{ a.title }}
                                                                                                     </td>
@@ -3067,7 +3102,304 @@
                                                                                 </div>
                                                                             </div>
                                                                         </div>
+
+                                                                        <!-- Customers -->
+                                                                        <div v-if="currentView==='customers'">
+                                                                            <div class="card">
+                                                                                <div class="card-header">
+                                                                                    <div class="card-title">客戶管理</div>
+                                                                                    <div style="display:flex;gap:8px;align-items:center;">
+                                                                                        <input type="text" v-model="searchCustomer" placeholder="🔍 搜尋客戶..." style="padding:4px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;width:160px;">
+                                                                                        <select v-model="filterCustomerStatus" style="padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;">
+                                                                                            <option value="">全部狀態</option>
+                                                                                            <option value="active">有效</option>
+                                                                                            <option value="inactive">停用</option>
+                                                                                        </select>
+                                                                                        <button class="btn btn-primary" @click="openCustomerModal()">+ 新增</button>
+                                                                                    </div>
+                                                                                </div>
+                                                                                <table class="data-table">
+                                                                                    <thead>
+                                                                                        <tr>
+                                                                                            <th>客戶名稱</th>
+                                                                                            <th>公司</th>
+                                                                                            <th>聯絡人</th>
+                                                                                            <th>Email</th>
+                                                                                            <th>電話</th>
+                                                                                            <th>類型</th>
+                                                                                            <th>狀態</th>
+                                                                                            <th>操作</th>
+                                                                                        </tr>
+                                                                                    </thead>
+                                                                                    <tbody>
+                                                                                        <tr v-for="c in filteredCustomers" :key="c.id">
+                                                                                            <td>{{ c.name }}</td>
+                                                                                            <td>{{ c.company_name || '-' }}</td>
+                                                                                            <td>{{ c.contact_person || '-' }}</td>
+                                                                                            <td>{{ c.email || '-' }}</td>
+                                                                                            <td>{{ c.phone || '-' }}</td>
+                                                                                            <td>{{ c.customer_type || '-' }}</td>
+                                                                                            <td><span :class="'badge badge-'+(c.status==='active'?'success':'danger')">{{ c.status==='active'?'有效':'停用' }}</span></td>
+                                                                                            <td>
+                                                                                                <div class="action-btns">
+                                                                                                    <button class="btn-edit" @click="openCustomerModal(c)" title="編輯">✏</button>
+                                                                                                    <button class="btn-del" @click="deleteCustomer(c.id)" title="刪除">🗑</button>
+                                                                                                </div>
+                                                                                            </td>
+                                                                                        </tr>
+                                                                                    </tbody>
+                                                                                </table>
+                                                                            </div>
+                                                                        </div>
             </template>
+
+            <!-- Customer Modal -->
+            <div v-if="showCustomerModal" class="modal-overlay" @click.self="showCustomerModal=false">
+                <div class="modal" style="width:600px;">
+                    <div class="modal-header">
+                        <span>{{ customerForm.id ? '編輯客戶' : '新增客戶' }}</span>
+                        <button class="modal-close" @click="showCustomerModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">客戶名稱 <span style="color:#dc2626;">*</span></label>
+                                <input type="text" class="form-input" v-model="customerForm.name" placeholder="客戶名稱" autofocus>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">公司名稱</label>
+                                <input type="text" class="form-input" v-model="customerForm.company_name" placeholder="公司全名">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">聯絡人</label>
+                                <input type="text" class="form-input" v-model="customerForm.contact_person" placeholder="聯絡人姓名">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-input" v-model="customerForm.email" placeholder="email@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">電話</label>
+                                <input type="text" class="form-input" v-model="customerForm.phone" placeholder="電話號碼">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">國家/地區</label>
+                                <input type="text" class="form-input" v-model="customerForm.country" placeholder="例: 台灣">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">客戶類型</label>
+                                <select class="form-input" v-model="customerForm.customer_type">
+                                    <option value="">請選擇</option>
+                                    <option value="OEM">OEM</option>
+                                    <option value="ODM">ODM</option>
+                                    <option value="Brand">品牌商</option>
+                                    <option value="Distributor">經銷商</option>
+                                    <option value="Other">其他</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">狀態</label>
+                                <select class="form-input" v-model="customerForm.status">
+                                    <option value="active">有效</option>
+                                    <option value="inactive">停用</option>
+                                </select>
+                            </div>
+                            <div class="form-group form-full">
+                                <label class="form-label">地址</label>
+                                <input type="text" class="form-input" v-model="customerForm.address" placeholder="詳細地址">
+                            </div>
+                            <div class="form-group form-full">
+                                <label class="form-label">備註</label>
+                                <textarea class="form-input" v-model="customerForm.notes" rows="2" placeholder="備註..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showCustomerModal=false">取消</button>
+                        <button class="btn btn-primary" @click="submitCustomerModal" :disabled="!customerForm.name.trim()">{{ customerForm.id ? '更新' : '建立' }}</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sample Add Modal -->
+            <div v-if="showSampleAddModal" class="modal-overlay" @click.self="showSampleAddModal=false">
+                <div class="modal" style="width:520px;">
+                    <div class="modal-header">
+                        <span>新增樣品需求</span>
+                        <button class="modal-close" @click="showSampleAddModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">樣品名稱 <span style="color:#dc2626;">*</span></label>
+                                <input type="text" class="form-input" v-model="sampleAddForm.name" placeholder="樣品名稱" autofocus>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">產品 <span style="color:#dc2626;">*</span></label>
+                                <select class="form-input" v-model="sampleAddForm.product_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">數量</label>
+                                <input type="number" class="form-input" v-model.number="sampleAddForm.quantity" min="1">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">交付日期</label>
+                                <input type="date" class="form-input" v-model="sampleAddForm.delivery_date">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">申請人</label>
+                                <select class="form-input" v-model="sampleAddForm.requester_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showSampleAddModal=false">取消</button>
+                        <button class="btn btn-primary" @click="submitAddSample" :disabled="!sampleAddForm.name.trim() || !sampleAddForm.product_id">建立</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project Add Modal -->
+            <div v-if="showProjectAddModal" class="modal-overlay" @click.self="showProjectAddModal=false">
+                <div class="modal" style="width:520px;">
+                    <div class="modal-header">
+                        <span>新增專案</span>
+                        <button class="modal-close" @click="showProjectAddModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">專案名稱 <span style="color:#dc2626;">*</span></label>
+                                <input type="text" class="form-input" v-model="projectAddForm.name" placeholder="專案名稱" autofocus>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">產品 <span style="color:#dc2626;">*</span></label>
+                                <select class="form-input" v-model="projectAddForm.product_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">負責人</label>
+                                <select class="form-input" v-model="projectAddForm.owner_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group form-full">
+                                <label class="form-label">描述</label>
+                                <textarea class="form-input" v-model="projectAddForm.description" rows="2" placeholder="專案描述..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showProjectAddModal=false">取消</button>
+                        <button class="btn btn-primary" @click="submitAddProject" :disabled="!projectAddForm.name.trim() || !projectAddForm.product_id">建立</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Task Add Modal -->
+            <div v-if="showTaskAddModal" class="modal-overlay" @click.self="showTaskAddModal=false">
+                <div class="modal" style="width:560px;">
+                    <div class="modal-header">
+                        <span>新增任務</span>
+                        <button class="modal-close" @click="showTaskAddModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group form-full">
+                                <label class="form-label">任務名稱 <span style="color:#dc2626;">*</span></label>
+                                <input type="text" class="form-input" v-model="taskAddForm.title" placeholder="任務名稱" maxlength="200" autofocus>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">專案 <span style="color:#dc2626;">*</span></label>
+                                <select class="form-input" v-model="taskAddForm.project_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">負責人</label>
+                                <select class="form-input" v-model="taskAddForm.assignee_id">
+                                    <option :value="null">請選擇</option>
+                                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">優先級</label>
+                                <select class="form-input" v-model="taskAddForm.priority">
+                                    <option value="low">低</option>
+                                    <option value="medium">中</option>
+                                    <option value="high">高</option>
+                                    <option value="critical">緊急</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">開始日期</label>
+                                <input type="date" class="form-input" v-model="taskAddForm.start_date">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">截止日期</label>
+                                <input type="date" class="form-input" v-model="taskAddForm.end_date">
+                            </div>
+                            <div class="form-group form-full">
+                                <label class="form-label">描述</label>
+                                <textarea class="form-input" v-model="taskAddForm.description" rows="2" placeholder="任務描述..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showTaskAddModal=false">取消</button>
+                        <button class="btn btn-primary" @click="submitAddTask" :disabled="!taskAddForm.title.trim() || !taskAddForm.project_id">建立</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Approval Add Modal -->
+            <div v-if="showApprovalAddModal" class="modal-overlay" @click.self="showApprovalAddModal=false">
+                <div class="modal" style="width:480px;">
+                    <div class="modal-header">
+                        <span>新增簽核</span>
+                        <button class="modal-close" @click="showApprovalAddModal=false">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group form-full">
+                                <label class="form-label">標題 <span style="color:#dc2626;">*</span></label>
+                                <input type="text" class="form-input" v-model="approvalAddForm.title" placeholder="簽核標題" autofocus>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">類型</label>
+                                <select class="form-input" v-model="approvalAddForm.type">
+                                    <option value="一般">一般</option>
+                                    <option value="採購">採購</option>
+                                    <option value="費用">費用</option>
+                                    <option value="變更">變更</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">金額</label>
+                                <input type="number" class="form-input" v-model.number="approvalAddForm.amount" min="0" step="0.01">
+                            </div>
+                            <div class="form-group form-full">
+                                <label class="form-label">說明</label>
+                                <textarea class="form-input" v-model="approvalAddForm.description" rows="2" placeholder="簽核說明..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showApprovalAddModal=false">取消</button>
+                        <button class="btn btn-primary" @click="submitAddApproval" :disabled="!approvalAddForm.title.trim()">建立</button>
+                    </div>
+                </div>
+            </div>
 
             <!-- Phase Edit Modal -->
             <div v-if="showProductAddModal" class="modal-overlay" @click.self="showProductAddModal=false">
@@ -3562,6 +3894,7 @@ const app = createApp({
                 resources: '資源管理',
                 userTasks: '人員工作量',
                 approvals: '簽核審批',
+                customers: '客戶管理',
                 users: '使用者管理',
                 permissions: '權限設定'
             };
@@ -3839,6 +4172,66 @@ const app = createApp({
         const users = ref([]);
         const approvals = ref([]);
         const permissions = ref([]);
+        const customers = ref([]);
+
+        // Search/filter state
+        const searchProduct = ref('');
+        const searchTask = ref('');
+        const filterTaskStatus = ref('');
+        const searchSample = ref('');
+        const filterSampleStatus = ref('');
+        const searchApproval = ref('');
+        const filterApprovalStatus = ref('');
+
+        // Notification center
+        const showNotifications = ref(false);
+        const notifications = computed(() => {
+            const items = [];
+            const today = new Date().toISOString().slice(0, 10);
+            // Overdue tasks
+            tasks.value.filter(t => t.status !== 'done' && t.end_date && t.end_date < today).forEach(t => {
+                items.push({ id: 'task-' + t.id, icon: '⚠️', title: '任務逾期', desc: t.title + ' (截止 ' + t.end_date + ')' });
+            });
+            // Pending approvals
+            approvals.value.filter(a => a.status === 'pending').forEach(a => {
+                items.push({ id: 'appr-' + a.id, icon: '📋', title: '待審核', desc: a.title });
+            });
+            // Sample deadlines within 7 days
+            const weekLater = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+            sampleRequests.value.filter(s => s.status !== 'completed' && s.status !== 'cancelled' && s.target_date && s.target_date >= today && s.target_date <= weekLater).forEach(s => {
+                items.push({ id: 'sample-' + s.id, icon: '🧪', title: '樣品即將到期', desc: (s.name || '') + ' (目標 ' + s.target_date + ')' });
+            });
+            return items;
+        });
+        const notificationCount = computed(() => notifications.value.length);
+
+        // Filtered lists
+        const filteredProducts = computed(() => {
+            const q = searchProduct.value.toLowerCase();
+            if (!q) return products.value;
+            return products.value.filter(p => (p.name || '').toLowerCase().includes(q) || (p.type || '').toLowerCase().includes(q));
+        });
+        const filteredTasks = computed(() => {
+            let list = tasks.value;
+            const q = searchTask.value.toLowerCase();
+            if (q) list = list.filter(t => (t.title || '').toLowerCase().includes(q) || (t.product || '').toLowerCase().includes(q) || (t.owner || '').toLowerCase().includes(q));
+            if (filterTaskStatus.value) list = list.filter(t => t.status === filterTaskStatus.value);
+            return list;
+        });
+        const filteredSamples = computed(() => {
+            let list = sampleRequests.value;
+            const q = searchSample.value.toLowerCase();
+            if (q) list = list.filter(s => (s.name || '').toLowerCase().includes(q) || (s.product || '').toLowerCase().includes(q));
+            if (filterSampleStatus.value) list = list.filter(s => s.status === filterSampleStatus.value);
+            return list;
+        });
+        const filteredApprovals = computed(() => {
+            let list = approvals.value;
+            const q = searchApproval.value.toLowerCase();
+            if (q) list = list.filter(a => (a.title || '').toLowerCase().includes(q) || (a.type || '').toLowerCase().includes(q));
+            if (filterApprovalStatus.value) list = list.filter(a => a.status === filterApprovalStatus.value);
+            return list;
+        });
 
         const activeProjects = computed(() => projects.value.filter(p => p.status === 'active').length);
         const pendingApprovals = computed(() => approvals.value.filter(a => a.status === 'pending').length);
@@ -3970,35 +4363,36 @@ const app = createApp({
         const loadData = async () => {
             if (!token.value) return;
 
-            const prods = await fetchJSON('/products');
+            // Phase 1: Load users & products first (needed by decorators)
+            const [prods, usrs] = await Promise.all([
+                fetchJSON('/products'),
+                fetchJSON('/users')
+            ]);
             if (prods) products.value = decorateProducts(prods);
-
-            const usrs = await fetchJSON('/users');
             if (usrs) users.value = decorateUsers(usrs);
 
-            const samplesList = await fetchJSON('/samples');
+            // Phase 2: Load remaining data in parallel
+            const [samplesList, projs, tsks, apprs, perms, logs, custs] = await Promise.all([
+                fetchJSON('/samples'),
+                fetchJSON('/projects'),
+                fetchJSON('/tasks'),
+                fetchJSON('/approvals'),
+                fetchJSON('/permissions'),
+                fetchJSON('/activity-logs?limit=20'),
+                fetchJSON('/customers')
+            ]);
             if (samplesList) sampleRequests.value = decorateSamples(samplesList);
-
-            const projs = await fetchJSON('/projects');
             if (projs) projects.value = decorateProjects(projs);
-
-            const tsks = await fetchJSON('/tasks');
             if (tsks) tasks.value = decorateTasks(tsks);
-
-            const apprs = await fetchJSON('/approvals');
             if (apprs) approvals.value = decorateApprovals(apprs);
-
-            const perms = await fetchJSON('/permissions');
             if (perms) permissions.value = perms.map(p => ({ ...p, pm: p.manager }));
+            if (logs) activityLogs.value = logs;
+            if (custs) customers.value = custs;
 
             // Build dashboard charts after all data loaded
             if (currentView.value === 'dashboard') {
                 nextTick(() => { createAllCharts(); });
             }
-
-            // Load activity logs
-            const logs = await fetchJSON('/activity-logs?limit=20');
-            if (logs) activityLogs.value = logs;
         };
 
         const handleLogin = async () => {
@@ -4194,95 +4588,60 @@ const app = createApp({
             }
         };
 
-        const addSample = async () => {
-            const name = prompt('樣品名稱:');
-            if (!name) return;
-            const product = chooseItem(products.value, 'name', '選擇產品');
-            if (!product) return;
-            const quantity = parseInt(prompt('數量:', '1') || '1', 10) || 1;
-            const deliveryDate = prompt('交付日期 (YYYY-MM-DD, 可留空):', '') || null;
-
-            const requester = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', '選擇申請人');
-            if (!requester) return;
-
-            const payload = {
-                name,
-                product_id: product.id,
-                requester_id: requester.id,
-                quantity
-            };
-            if (deliveryDate) payload.delivery_date = deliveryDate;
-
-            const res = await apiRequest('/samples', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            if (res.ok) {
-                await loadData();
-            } else {
-                showToast('建立樣品需求失敗', 'error');
-            }
+        const showSampleAddModal = ref(false);
+        const sampleAddForm = ref({ name: '', product_id: null, quantity: 1, delivery_date: '', requester_id: null });
+        const addSample = () => {
+            sampleAddForm.value = { name: '', product_id: null, quantity: 1, delivery_date: '', requester_id: currentUser.value?.id || null };
+            showSampleAddModal.value = true;
+        };
+        const submitAddSample = async () => {
+            const f = sampleAddForm.value;
+            if (!f.name.trim()) { showToast('請輸入樣品名稱', 'error'); return; }
+            if (!f.product_id) { showToast('請選擇產品', 'error'); return; }
+            const payload = { name: f.name.trim(), product_id: f.product_id, requester_id: f.requester_id || currentUser.value?.id, quantity: f.quantity || 1 };
+            if (f.delivery_date) payload.delivery_date = f.delivery_date;
+            const res = await apiRequest('/samples', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (res.ok) { showSampleAddModal.value = false; showToast('樣品需求已建立', 'success'); await loadData(); }
+            else showToast('建立樣品需求失敗', 'error');
         };
 
-        const addProject = async () => {
-            const name = prompt('專案名稱:');
-            if (!name) return;
-            const product = chooseItem(products.value, 'name', '選擇產品');
-            if (!product) return;
-            const owner = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', '選擇負責人');
-            if (!owner) return;
-
-            const payload = {
-                name,
-                description: '',
-                product_id: product.id,
-                owner_id: owner.id
-            };
-
-            const res = await apiRequest('/projects', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            if (res.ok) {
-                await loadData();
-            } else {
-                showToast('建立專案失敗', 'error');
-            }
+        const showProjectAddModal = ref(false);
+        const projectAddForm = ref({ name: '', description: '', product_id: null, owner_id: null });
+        const addProject = () => {
+            projectAddForm.value = { name: '', description: '', product_id: null, owner_id: currentUser.value?.id || null };
+            showProjectAddModal.value = true;
+        };
+        const submitAddProject = async () => {
+            const f = projectAddForm.value;
+            if (!f.name.trim()) { showToast('請輸入專案名稱', 'error'); return; }
+            if (!f.product_id) { showToast('請選擇產品', 'error'); return; }
+            const payload = { name: f.name.trim(), description: f.description || '', product_id: f.product_id, owner_id: f.owner_id || currentUser.value?.id };
+            const res = await apiRequest('/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (res.ok) { showProjectAddModal.value = false; showToast('專案已建立', 'success'); await loadData(); }
+            else showToast('建立專案失敗', 'error');
         };
 
-        const addTask = async () => {
-            const title = prompt('任務名稱:');
-            if (!title) return;
-            if (title.length > 200) { showToast('任務名稱不可超過 200 字元', 'error'); return; }
-            const project = chooseItem(projects.value, 'name', '選擇專案');
-            if (!project) return;
-            const assignee = currentUser.value?.id ? currentUser.value : chooseItem(users.value, 'name', '選擇負責人');
-            if (!assignee) return;
-
-            const payload = {
-                title,
-                description: '',
-                project_id: project.id,
-                product_id: project.product_id,
-                assignee_id: assignee.id,
-                priority: 'medium'
-            };
-
-            const res = await apiRequest('/tasks', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            if (res.ok) {
-                await loadData();
-            } else {
-                showToast('建立任務失敗', 'error');
-            }
+        const showTaskAddModal = ref(false);
+        const taskAddForm = ref({ title: '', description: '', project_id: null, assignee_id: null, priority: 'medium', start_date: '', end_date: '' });
+        const addTask = () => {
+            taskAddForm.value = { title: '', description: '', project_id: null, assignee_id: currentUser.value?.id || null, priority: 'medium', start_date: '', end_date: '' };
+            showTaskAddModal.value = true;
+        };
+        const taskAddProductId = computed(() => {
+            const proj = projects.value.find(p => p.id === taskAddForm.value.project_id);
+            return proj ? proj.product_id : null;
+        });
+        const submitAddTask = async () => {
+            const f = taskAddForm.value;
+            if (!f.title.trim()) { showToast('請輸入任務名稱', 'error'); return; }
+            if (f.title.trim().length > 200) { showToast('任務名稱不可超過 200 字元', 'error'); return; }
+            if (!f.project_id) { showToast('請選擇專案', 'error'); return; }
+            const payload = { title: f.title.trim(), description: f.description || '', project_id: f.project_id, product_id: taskAddProductId.value, assignee_id: f.assignee_id || currentUser.value?.id, priority: f.priority || 'medium' };
+            if (f.start_date) payload.start_date = f.start_date;
+            if (f.end_date) payload.end_date = f.end_date;
+            const res = await apiRequest('/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (res.ok) { showTaskAddModal.value = false; showToast('任務已建立', 'success'); await loadData(); }
+            else showToast('建立任務失敗', 'error');
         };
 
         const updateApprovalStatus = async (approval, status) => {
@@ -5520,15 +5879,17 @@ const app = createApp({
             else showToast('刪除失敗', 'error');
         };
 
-        const addApproval = async () => {
-            const title = prompt('簽核標題');
-            if (!title) return;
-            const res = await apiRequest('/approvals', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, type: '一般', description: '', amount: 0, applicant_id: currentUser.value?.id })
-            });
-            if (res.ok) await loadData();
+        const showApprovalAddModal = ref(false);
+        const approvalAddForm = ref({ title: '', type: '一般', description: '', amount: 0 });
+        const addApproval = () => {
+            approvalAddForm.value = { title: '', type: '一般', description: '', amount: 0 };
+            showApprovalAddModal.value = true;
+        };
+        const submitAddApproval = async () => {
+            const f = approvalAddForm.value;
+            if (!f.title.trim()) { showToast('請輸入簽核標題', 'error'); return; }
+            const res = await apiRequest('/approvals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: f.title.trim(), type: f.type || '一般', description: f.description || '', amount: f.amount || 0, applicant_id: currentUser.value?.id }) });
+            if (res.ok) { showApprovalAddModal.value = false; showToast('簽核已建立', 'success'); await loadData(); }
             else showToast('新增失敗', 'error');
         };
 
@@ -5537,6 +5898,48 @@ const app = createApp({
             const res = await apiRequest(`/approvals/${id}`, { method: 'DELETE' });
             if (res.ok) { approvals.value = approvals.value.filter(a => a.id !== id); showToast('簽核已刪除', 'success'); }
             else showToast('刪除失敗', 'error');
+        };
+
+        // --- Customer Management ---
+        const searchCustomer = ref('');
+        const filterCustomerStatus = ref('');
+        const filteredCustomers = computed(() => {
+            let list = customers.value;
+            const q = searchCustomer.value.toLowerCase();
+            if (q) list = list.filter(c => (c.name || '').toLowerCase().includes(q) || (c.company_name || '').toLowerCase().includes(q) || (c.contact_person || '').toLowerCase().includes(q));
+            if (filterCustomerStatus.value) list = list.filter(c => c.status === filterCustomerStatus.value);
+            return list;
+        });
+        const showCustomerModal = ref(false);
+        const customerForm = ref({ id: null, name: '', company_name: '', contact_person: '', email: '', phone: '', address: '', country: '', customer_type: '', status: 'active', notes: '' });
+        const openCustomerModal = (c) => {
+            if (c) {
+                customerForm.value = { id: c.id, name: c.name || '', company_name: c.company_name || '', contact_person: c.contact_person || '', email: c.email || '', phone: c.phone || '', address: c.address || '', country: c.country || '', customer_type: c.customer_type || '', status: c.status || 'active', notes: c.notes || '' };
+            } else {
+                customerForm.value = { id: null, name: '', company_name: '', contact_person: '', email: '', phone: '', address: '', country: '', customer_type: '', status: 'active', notes: '' };
+            }
+            showCustomerModal.value = true;
+        };
+        const submitCustomerModal = async () => {
+            const f = customerForm.value;
+            if (!f.name.trim()) { showToast('請輸入客戶名稱', 'error'); return; }
+            const body = {};
+            for (const [k, v] of Object.entries(f)) { if (k !== 'id' && v !== '' && v !== null) body[k] = typeof v === 'string' ? v.trim() : v; }
+            const url = f.id ? `/customers/${f.id}` : '/customers';
+            const method = f.id ? 'PUT' : 'POST';
+            const res = await apiRequest(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            if (res.ok) { showCustomerModal.value = false; showToast(f.id ? '客戶已更新' : '客戶已建立', 'success'); await loadCustomers(); }
+            else showToast('操作失敗', 'error');
+        };
+        const deleteCustomer = async (id) => {
+            if (!confirm('確定刪除此客戶？相關報價單將一併刪除。')) return;
+            const res = await apiRequest(`/customers/${id}`, { method: 'DELETE' });
+            if (res.ok) { customers.value = customers.value.filter(c => c.id !== id); showToast('客戶已刪除', 'success'); }
+            else showToast('刪除失敗', 'error');
+        };
+        const loadCustomers = async () => {
+            const res = await apiRequest('/customers');
+            if (res.ok) customers.value = await res.json();
         };
 
         const deleteUser = async (id) => {
@@ -5951,6 +6354,9 @@ const app = createApp({
         return {
             isLoggedIn, currentUser, currentView, loginForm, pageTitle, ganttView, ganttHeaders, ganttMonths,
             products, sampleRequests, projects, tasks, users, approvals, permissions,
+            filteredProducts, filteredTasks, filteredSamples, filteredApprovals,
+            searchProduct, searchTask, filterTaskStatus, searchSample, filterSampleStatus, searchApproval, filterApprovalStatus,
+            showNotifications, notifications, notificationCount,
             activeProjects, pendingApprovals, completedTasks, delayedProducts, myTasks,
             selectedProject, selectedUser, userProjects, userTasks, userSamples,
             showPhaseModal, editingPhase, editType, phaseForm, isAdmin, canEditPlan,
@@ -5998,6 +6404,10 @@ const app = createApp({
             showProductEditModal, productEditForm, productDocuments, productDocUploadCategory,
             openProductEditModal, submitProductEditModal, uploadProductDocument, deleteProductDocument,
             savePermissions, saveData, updateSampleStatus, addProduct, submitAddProduct, showProductAddModal, productAddForm, deleteProduct, cloneProduct, updateProductRole, addSample, addProject, addTask,
+            showSampleAddModal, sampleAddForm, submitAddSample,
+            showProjectAddModal, projectAddForm, submitAddProject,
+            showTaskAddModal, taskAddForm, taskAddProductId, submitAddTask,
+            showApprovalAddModal, approvalAddForm, submitAddApproval,
             updateApprovalStatus,
             // CRUD functions
             showUserModal, userForm, openUserModal, submitUserModal,
@@ -6006,6 +6416,8 @@ const app = createApp({
             showSampleModal, sampleForm, openSampleModal, submitSampleModal,
             updateTaskStatus, deleteTask, updateProjectStatus, deleteProject,
             selectedTaskIds, isTaskOverdue, toggleAllTasks, batchUpdateTaskStatus, overdueTasks,
+            customers, searchCustomer, filterCustomerStatus, filteredCustomers,
+            showCustomerModal, customerForm, openCustomerModal, submitCustomerModal, deleteCustomer, loadCustomers,
             deleteSample, addApproval, deleteApproval, deleteUser
         };
     }

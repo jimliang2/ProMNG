@@ -14,7 +14,12 @@ from app.schemas import schemas
 router = APIRouter()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/login")
 
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "ProMNG-dev-only-change-in-production-" + os.urandom(8).hex())
+_DEV_SECRET = "ProMNG-dev-only-DO-NOT-USE-IN-PRODUCTION-2026"
+SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "")
+if not SECRET_KEY:
+    SECRET_KEY = _DEV_SECRET
+    import logging
+    logging.getLogger(__name__).warning("JWT_SECRET_KEY 未設定，使用開發用預設金鑰。請勿在生產環境使用！")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = int(os.environ.get("ACCESS_TOKEN_EXPIRE_HOURS", "8"))
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.environ.get("REFRESH_TOKEN_EXPIRE_DAYS", "7"))

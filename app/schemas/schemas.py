@@ -428,5 +428,47 @@ class PhaseMeetingResponse(BaseModel):
     notes: Optional[str] = None
     created_at: datetime
 
+class PhaseUpdate(BaseModel):
+    planned_start_date: Optional[str] = None
+    planned_end_date: Optional[str] = None
+    actual_start_date: Optional[str] = None
+    actual_end_date: Optional[str] = None
+    content: Optional[str] = None
+
+class PhaseTaskCreate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    assignee_id: Optional[int] = None
+    priority: str = "medium"
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+
+class PhaseTaskUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    progress: Optional[int] = None
+    priority: Optional[str] = None
+    assignee_id: Optional[int] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    predecessor_id: Optional[int] = None
+    sort_order: Optional[int] = None
+
+class PhaseProjectCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+    owner_id: Optional[int] = None
+
+class PhaseProjectUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    progress: Optional[int] = None
+    owner_id: Optional[int] = None
+
+class TaskReorder(BaseModel):
+    task_ids: List[int]
+
     class Config:
         from_attributes = True

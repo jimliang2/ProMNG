@@ -257,7 +257,7 @@ def delete_product_phase(product_id: int, phase_id: int, current_user: models.Us
 
 
 @router.put("/products/{product_id}/phases/{phase_id}", response_model=schemas.ProductPhaseSchema)
-def update_product_phase(product_id: int, phase_id: int, phase_update: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+def update_product_phase(product_id: int, phase_id: int, phase_update: schemas.PhaseUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     phase = db.query(models.ProductPhaseRecord).filter(
         models.ProductPhaseRecord.id == phase_id,
         models.ProductPhaseRecord.product_id == product_id
@@ -273,7 +273,7 @@ def update_product_phase(product_id: int, phase_id: int, phase_update: dict, cur
         "content": "content"
     }
 
-    for key, value in phase_update.items():
+    for key, value in phase_update.model_dump(exclude_unset=True).items():
         db_key = mapping.get(key, key)
         if hasattr(phase, db_key) and value is not None:
             setattr(phase, db_key, value)
@@ -308,13 +308,13 @@ def get_phase_projects(product_id: int, phase_id: int, current_user: models.User
     return result
 
 @router.post("/products/{product_id}/phases/{phase_id}/projects")
-def create_phase_project(product_id: int, phase_id: int, project_data: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_phase_project(product_id: int, phase_id: int, project_data: schemas.PhaseProjectCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     project = models.Project(
-        name=project_data.get("name", ""),
-        description=project_data.get("description", ""),
+        name=project_data.name,
+        description=project_data.description or "",
         product_id=product_id,
         phase_id=phase_id,
-        owner_id=project_data.get("owner_id"),
+        owner_id=project_data.owner_id,
         status="planning"
     )
     db.add(project)
@@ -334,12 +334,12 @@ def create_phase_project(product_id: int, phase_id: int, project_data: dict, cur
     }
 
 @router.put("/products/{product_id}/projects/{project_id}")
-def update_phase_project(product_id: int, project_id: int, project_update: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+def update_phase_project(product_id: int, project_id: int, project_update: schemas.PhaseProjectUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
-    for key, value in project_update.items():
-        if hasattr(project, key) and value is not None:
+    for key, value in project_update.model_dump(exclude_unset=True).items():
+        if hasattr(project, key):
             setattr(project, key, value)
     db.commit()
     db.refresh(project)
@@ -382,26 +382,26 @@ def get_phase_tasks(product_id: int, phase_id: int, current_user: models.User = 
     return [_task_to_dict(t) for t in tasks]
 
 @router.post("/products/{product_id}/phases/{phase_id}/tasks")
-def create_phase_task(product_id: int, phase_id: int, task_data: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_phase_task(product_id: int, phase_id: int, task_data: schemas.PhaseTaskCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     from datetime import datetime as dt
     start_date = None
     end_date = None
-    if task_data.get("start_date"):
-        start_date = dt.fromisoformat(task_data["start_date"].replace("Z", "+00:00")) if isinstance(task_data["start_date"], str) else task_data["start_date"]
-    if task_data.get("end_date"):
-        end_date = dt.fromisoformat(task_data["end_date"].replace("Z", "+00:00")) if isinstance(task_data["end_date"], str) else task_data["end_date"]
+    if task_data.start_date:
+        start_date = dt.fromisoformat(task_data.start_date.replace("Z", "+00:00"))
+    if task_data.end_date:
+        end_date = dt.fromisoformat(task_data.end_date.replace("Z", "+00:00"))
     # Auto-assign sort_order as next in sequence
     max_order = db.query(models.Task).filter(
         models.Task.product_id == product_id,
         models.Task.phase_id == phase_id
     ).count()
     task = models.Task(
-        title=task_data.get("title", ""),
-        description=task_data.get("description", ""),
+        title=task_data.title,
+        description=task_data.description or "",
         product_id=product_id,
         phase_id=phase_id,
-        assignee_id=task_data.get("assignee_id"),
-        priority=task_data.get("priority", "medium"),
+        assignee_id=task_data.assignee_id,
+        priority=task_data.priority,
         start_date=start_date,
         end_date=end_date,
         status="todo",
@@ -413,13 +413,13 @@ def create_phase_task(product_id: int, phase_id: int, task_data: dict, current_u
     return _task_to_dict(task)
 
 @router.put("/products/{product_id}/tasks/{task_id}")
-def update_phase_task(product_id: int, task_id: int, task_update: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+def update_phase_task(product_id: int, task_id: int, task_update: schemas.PhaseTaskUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     from datetime import datetime as dt, timedelta
     task = db.query(models.Task).filter(models.Task.id == task_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     old_end = task.end_date
-    for key, value in task_update.items():
+    for key, value in task_update.model_dump(exclude_unset=True).items():
         if hasattr(task, key):
             if key in ("start_date", "end_date") and isinstance(value, str):
                 value = dt.fromisoformat(value.replace("Z", "+00:00"))
@@ -449,10 +449,9 @@ def delete_phase_task(product_id: int, task_id: int, current_user: models.User =
     return {"message": "Task deleted"}
 
 @router.put("/products/{product_id}/phases/{phase_id}/tasks/reorder")
-def reorder_phase_tasks(product_id: int, phase_id: int, order_data: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Reorder tasks within a phase. order_data = {"task_ids": [id1, id2, ...]}"""
-    task_ids = order_data.get("task_ids", [])
-    for idx, tid in enumerate(task_ids):
+def reorder_phase_tasks(product_id: int, phase_id: int, order_data: schemas.TaskReorder, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Reorder tasks within a phase."""
+    for idx, tid in enumerate(order_data.task_ids):
         task = db.query(models.Task).filter(models.Task.id == tid).first()
         if task:
             task.sort_order = idx
@@ -478,16 +477,16 @@ def get_phase_meetings(product_id: int, phase_id: int, current_user: models.User
     } for m in meetings]
 
 @router.post("/products/{product_id}/phases/{phase_id}/meetings")
-def create_phase_meeting(product_id: int, phase_id: int, meeting_data: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_phase_meeting(product_id: int, phase_id: int, meeting_data: schemas.PhaseMeetingCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     meeting = models.PhaseMeeting(
         phase_id=phase_id,
         product_id=product_id,
-        title=meeting_data.get("title", ""),
-        description=meeting_data.get("description", ""),
-        meeting_date=meeting_data.get("meeting_date", ""),
-        meeting_time=meeting_data.get("meeting_time", ""),
-        location=meeting_data.get("location", ""),
-        attendees=meeting_data.get("attendees", ""),
+        title=meeting_data.title,
+        description=meeting_data.description or "",
+        meeting_date=meeting_data.meeting_date or "",
+        meeting_time=meeting_data.meeting_time or "",
+        location=meeting_data.location or "",
+        attendees=meeting_data.attendees or "",
         status="scheduled"
     )
     db.add(meeting)
@@ -503,12 +502,12 @@ def create_phase_meeting(product_id: int, phase_id: int, meeting_data: dict, cur
     }
 
 @router.put("/products/{product_id}/meetings/{meeting_id}")
-def update_phase_meeting(product_id: int, meeting_id: int, meeting_update: dict, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+def update_phase_meeting(product_id: int, meeting_id: int, meeting_update: schemas.PhaseMeetingUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     meeting = db.query(models.PhaseMeeting).filter(models.PhaseMeeting.id == meeting_id).first()
     if not meeting:
         raise HTTPException(status_code=404, detail="Meeting not found")
-    for key, value in meeting_update.items():
-        if hasattr(meeting, key) and value is not None:
+    for key, value in meeting_update.model_dump(exclude_unset=True).items():
+        if hasattr(meeting, key):
             setattr(meeting, key, value)
     db.commit()
     db.refresh(meeting)
