@@ -8,8 +8,17 @@ from app.schemas import schemas
 
 router = APIRouter()
 
+NPI_PHASE_ORDER = ['P0', 'C0', 'P1', 'C1', 'P2', 'C2', 'P3', 'MP']
+
+def _phase_sort_key(phase_name: str) -> int:
+    try:
+        return NPI_PHASE_ORDER.index(phase_name)
+    except ValueError:
+        return 999
+
 def _build_product_response(p, db: Session) -> dict:
     phases = db.query(models.ProductPhaseRecord).filter(models.ProductPhaseRecord.product_id == p.id).all()
+    phases = sorted(phases, key=lambda ph: _phase_sort_key(ph.phase))
     phases_list = [ph.phase for ph in phases]
     phases_detail = []
     for ph in phases:
