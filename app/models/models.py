@@ -64,6 +64,11 @@ class User(Base):
     approvals = relationship("Approval", back_populates="applicant_user", foreign_keys="[Approval.applicant_id]")
     samples = relationship("SampleRequest", back_populates="requester_user")
 
+    # Notification preferences
+    notify_email = Column(Boolean, default=True)
+    notify_line = Column(Boolean, default=False)
+    line_user_id = Column(String(100), nullable=True)
+
 class Product(Base):
     __tablename__ = "products"
     
@@ -302,3 +307,21 @@ class Document(Base):
     phase = relationship("ProductPhaseRecord", back_populates="documents")
     task = relationship("Task", back_populates="documents")
     uploader = relationship("User")
+
+
+class NotificationLog(Base):
+    __tablename__ = "notification_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    category = Column(String(50))       # overdue_task, pending_approval, sample_deadline
+    title = Column(String(200))
+    message = Column(Text)
+    channel = Column(String(20))        # in_app, email, line
+    success = Column(Boolean, default=True)
+    is_read = Column(Boolean, default=False)
+    entity_type = Column(String(50))    # task, approval, sample
+    entity_id = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    user = relationship("User")

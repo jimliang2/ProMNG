@@ -1941,10 +1941,13 @@
                                                 🔔
                                                 <span v-if="notificationCount > 0" style="position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;font-size:10px;padding:1px 5px;border-radius:10px;min-width:16px;text-align:center;">{{ notificationCount }}</span>
                                             </button>
-                                            <div v-if="showNotifications" style="position:absolute;right:0;top:36px;width:320px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.12);z-index:9999;max-height:400px;overflow-y:auto;">
-                                                <div style="padding:12px 16px;border-bottom:1px solid #e5e7eb;font-weight:600;font-size:14px;">通知中心</div>
+                                            <div v-if="showNotifications" style="position:absolute;right:0;top:36px;width:340px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.12);z-index:9999;max-height:400px;overflow-y:auto;">
+                                                <div style="padding:12px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;">
+                                                    <span style="font-weight:600;font-size:14px;">通知中心</span>
+                                                    <button v-if="notificationCount > 0" @click="markAllNotificationsRead" style="font-size:11px;color:#2563eb;background:none;border:none;cursor:pointer;">全部已讀</button>
+                                                </div>
                                                 <div v-if="notifications.length === 0" style="padding:24px;text-align:center;color:#9ca3af;font-size:13px;">🎉 無待處理事項</div>
-                                                <div v-for="n in notifications" :key="n.id" style="padding:10px 16px;border-bottom:1px solid #f3f4f6;font-size:13px;cursor:pointer;" @click="n.action ? n.action() : null; showNotifications=false">
+                                                <div v-for="n in notifications" :key="n.id" style="padding:10px 16px;border-bottom:1px solid #f3f4f6;font-size:13px;cursor:pointer;" @click="markNotificationRead(n)">
                                                     <div style="display:flex;align-items:center;gap:6px;">
                                                         <span>{{ n.icon }}</span>
                                                         <span style="font-weight:500;">{{ n.title }}</span>
@@ -3702,6 +3705,25 @@
                             <button class="btn btn-primary" @click="submitProfile">儲存資料</button>
                         </div>
                         <hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0;">
+                        <h4 style="margin:0 0 12px;font-size:14px;">通知設定</h4>
+                        <div class="form-group" style="display:flex;align-items:center;gap:12px;">
+                            <label style="min-width:100px;">Email 通知</label>
+                            <input type="checkbox" v-model="notifyPrefs.notify_email">
+                            <span style="font-size:12px;color:#6b7280;">{{ currentUser.email || '(未設定 Email)' }}</span>
+                        </div>
+                        <div class="form-group" style="display:flex;align-items:center;gap:12px;">
+                            <label style="min-width:100px;">LINE 通知</label>
+                            <input type="checkbox" v-model="notifyPrefs.notify_line">
+                        </div>
+                        <div class="form-group" v-if="notifyPrefs.notify_line">
+                            <label>LINE User ID</label>
+                            <input class="form-input" v-model="notifyPrefs.line_user_id" placeholder="U1234567890abcdef...">
+                            <p style="font-size:11px;color:#9ca3af;margin:4px 0 0;">可從 LINE Developers Console 取得 User ID</p>
+                        </div>
+                        <div style="text-align:right;margin-bottom:16px;">
+                            <button class="btn btn-primary" @click="saveNotifyPrefs">儲存通知設定</button>
+                        </div>
+                        <hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0;">
                         <h4 style="margin:0 0 12px;font-size:14px;">變更密碼</h4>
                         <div class="form-group"><label>目前密碼</label><input class="form-input" v-model="passwordForm.current_password" type="password"></div>
                         <div class="form-group"><label>新密碼 (至少6字元)</label><input class="form-input" v-model="passwordForm.new_password" type="password"></div>
@@ -4155,25 +4177,48 @@ const app = createApp({
 
         // Notification center
         const showNotifications = ref(false);
+        const serverNotifications = ref([]);
+        const loadServerNotifications = async () => {
+            const res = await apiRequest('/notifications?limit=30');
+            if (res && res.ok) serverNotifications.value = await res.json();
+        };
         const notifications = computed(() => {
             const items = [];
             const today = new Date().toISOString().slice(0, 10);
-            // Overdue tasks
+            // Backend in-app notifications (unread first)
+            serverNotifications.value.filter(n => !n.is_read).forEach(n => {
+                const iconMap = { overdue_task: '⚠️', pending_approval: '📋', sample_deadline: '🧪' };
+                items.push({ id: 'srv-' + n.id, icon: iconMap[n.category] || '🔔', title: n.title, desc: n.message, serverId: n.id });
+            });
+            // Client-side fallback (when backend hasn't scanned yet)
+            const srvEntityKeys = new Set(serverNotifications.value.map(n => n.entity_type + '-' + n.entity_id));
             tasks.value.filter(t => t.status !== 'done' && t.end_date && t.end_date < today).forEach(t => {
-                items.push({ id: 'task-' + t.id, icon: '⚠️', title: '任務逾期', desc: t.title + ' (截止 ' + t.end_date + ')' });
+                if (!srvEntityKeys.has('task-' + t.id))
+                    items.push({ id: 'task-' + t.id, icon: '⚠️', title: '任務逾期', desc: t.title + ' (截止 ' + t.end_date + ')' });
             });
-            // Pending approvals
             approvals.value.filter(a => a.status === 'pending').forEach(a => {
-                items.push({ id: 'appr-' + a.id, icon: '📋', title: '待審核', desc: a.title });
+                if (!srvEntityKeys.has('approval-' + a.id))
+                    items.push({ id: 'appr-' + a.id, icon: '📋', title: '待審核', desc: a.title });
             });
-            // Sample deadlines within 7 days
             const weekLater = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
             sampleRequests.value.filter(s => s.status !== 'completed' && s.status !== 'cancelled' && s.target_date && s.target_date >= today && s.target_date <= weekLater).forEach(s => {
-                items.push({ id: 'sample-' + s.id, icon: '🧪', title: '樣品即將到期', desc: (s.name || '') + ' (目標 ' + s.target_date + ')' });
+                if (!srvEntityKeys.has('sample-' + s.id))
+                    items.push({ id: 'sample-' + s.id, icon: '🧪', title: '樣品即將到期', desc: (s.name || '') + ' (目標 ' + s.target_date + ')' });
             });
             return items;
         });
         const notificationCount = computed(() => notifications.value.length);
+        const markNotificationRead = async (n) => {
+            if (n.serverId) {
+                await apiRequest(`/notifications/${n.serverId}/read`, { method: 'PUT' });
+                serverNotifications.value = serverNotifications.value.map(s => s.id === n.serverId ? { ...s, is_read: true } : s);
+            }
+            showNotifications.value = false;
+        };
+        const markAllNotificationsRead = async () => {
+            await apiRequest('/notifications/read-all', { method: 'PUT' });
+            serverNotifications.value = serverNotifications.value.map(s => ({ ...s, is_read: true }));
+        };
 
         // Filtered lists
         const filteredProducts = computed(() => {
@@ -4359,6 +4404,9 @@ const app = createApp({
             if (logs) activityLogs.value = logs;
             if (custs) customers.value = custs;
 
+            // Load server notifications
+            loadServerNotifications();
+
             // Build dashboard charts after all data loaded
             if (currentView.value === 'dashboard') {
                 nextTick(() => { createAllCharts(); });
@@ -4414,6 +4462,22 @@ const app = createApp({
             };
             passwordForm.value = { current_password: '', new_password: '', confirm_password: '' };
             showProfileModal.value = true;
+            loadNotifyPrefs();
+        };
+
+        // Notification preferences
+        const notifyPrefs = ref({ notify_email: true, notify_line: false, line_user_id: '' });
+        const loadNotifyPrefs = async () => {
+            const res = await apiRequest('/notifications/prefs');
+            if (res && res.ok) {
+                const data = await res.json();
+                notifyPrefs.value = { notify_email: data.notify_email, notify_line: data.notify_line, line_user_id: data.line_user_id || '' };
+            }
+        };
+        const saveNotifyPrefs = async () => {
+            const res = await apiRequest('/notifications/prefs', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(notifyPrefs.value) });
+            if (res && res.ok) showToast('通知設定已儲存', 'success');
+            else showToast('儲存失敗', 'error');
         };
 
         const submitProfile = async () => {
@@ -6326,13 +6390,14 @@ const app = createApp({
             products, sampleRequests, projects, tasks, users, approvals, permissions,
             filteredProducts, filteredTasks, filteredSamples, filteredApprovals,
             searchProduct, searchTask, filterTaskStatus, searchSample, filterSampleStatus, searchApproval, filterApprovalStatus,
-            showNotifications, notifications, notificationCount,
+            showNotifications, notifications, notificationCount, markNotificationRead, markAllNotificationsRead,
             activeProjects, pendingApprovals, completedTasks, delayedProducts, myTasks,
             selectedProject, selectedUser, userProjects, userTasks, userSamples,
             showPhaseModal, editingPhase, editType, phaseForm, isAdmin, canEditPlan,
             statusMap, roleMap, availablePhases,
             // Profile & Activity
             showProfileModal, profileForm, passwordForm, activityLogs,
+            notifyPrefs, saveNotifyPrefs,
             openProfileModal, submitProfile, submitPasswordChange, exportCSV,
             // Phase expand refs
             expandedPhases, phaseTab, phaseTasks, phaseMeetings, phaseProjects,

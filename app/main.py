@@ -5,7 +5,7 @@ from pathlib import Path
 from datetime import datetime
 
 from app.core.database import engine, Base
-from app.api import auth, products, projects, tasks, samples, approvals, misc, customers, users, documents, export
+from app.api import auth, products, projects, tasks, samples, approvals, misc, customers, users, documents, export, notifications
 
 Base.metadata.create_all(bind=engine)
 
@@ -73,6 +73,18 @@ def migrate_db():
             db.commit()
         if "approved_at" not in col_names4:
             db.execute(text("ALTER TABLE approvals ADD COLUMN approved_at DATETIME"))
+            db.commit()
+        # Notification preference columns on users
+        result5 = db.execute(text("PRAGMA table_info(users)")).fetchall()
+        col_names5 = [r[1] for r in result5]
+        if "notify_email" not in col_names5:
+            db.execute(text("ALTER TABLE users ADD COLUMN notify_email BOOLEAN DEFAULT 1"))
+            db.commit()
+        if "notify_line" not in col_names5:
+            db.execute(text("ALTER TABLE users ADD COLUMN notify_line BOOLEAN DEFAULT 0"))
+            db.commit()
+        if "line_user_id" not in col_names5:
+            db.execute(text("ALTER TABLE users ADD COLUMN line_user_id VARCHAR(100)"))
             db.commit()
     except Exception as e:
         print(f"Migration error: {e}")
@@ -308,12 +320,44 @@ app.include_router(customers.router, prefix="/api", tags=["Customers"])
 app.include_router(users.router, prefix="/api/users", tags=["Users"])
 app.include_router(documents.router, prefix="/api", tags=["Documents"])
 app.include_router(export.router, prefix="/api", tags=["Export"])
+app.include_router(notifications.router, prefix="/api", tags=["Notifications"])
 
 
 @app.on_event("startup")
 def startup_event():
     migrate_db()
     init_db()
+    # Start background notification scheduler
+    _start_notification_scheduler()
+
+
+def _start_notification_scheduler():
+    """Run notification check every hour in a background thread."""
+    import threading
+    import time
+    import logging
+
+    logger = logging.getLogger(__name__)
+    interval = int(os.environ.get("NOTIFY_INTERVAL_SECONDS", "3600"))  # default 1hr
+
+    def _loop():
+        while True:
+            time.sleep(interval)
+            try:
+                from app.core.database import SessionLocal
+                from app.services.notifications import check_and_send_notifications
+                db = SessionLocal()
+                try:
+                    result = check_and_send_notifications(db)
+                    logger.info("Scheduled notification check: %s", result)
+                finally:
+                    db.close()
+            except Exception as e:
+                logger.error("Notification scheduler error: %s", e)
+
+    t = threading.Thread(target=_loop, daemon=True, name="notify-scheduler")
+    t.start()
+    logger.info("Notification scheduler started (interval=%ds)", interval)
 
 
 if __name__ == "__main__":
