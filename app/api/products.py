@@ -370,12 +370,13 @@ def _task_to_dict(t):
         "end_date": t.end_date.isoformat() if t.end_date else None,
         "predecessor_id": t.predecessor_id,
         "sort_order": t.sort_order or 0,
-        "created_at": t.created_at
+        "created_at": t.created_at,
+        "document_count": len(t.documents) if t.documents else 0
     }
 
 @router.get("/products/{product_id}/phases/{phase_id}/tasks")
 def get_phase_tasks(product_id: int, phase_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    tasks = db.query(models.Task).filter(
+    tasks = db.query(models.Task).options(selectinload(models.Task.documents)).filter(
         models.Task.product_id == product_id,
         models.Task.phase_id == phase_id
     ).order_by(models.Task.sort_order, models.Task.created_at).all()

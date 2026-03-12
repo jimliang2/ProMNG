@@ -1041,6 +1041,13 @@
                 flex-shrink: 0;
             }
             .gt-move-btn:hover { background: #e5e7eb; color: #374151; }
+            .gt-doc-badge {
+                display: inline-flex; align-items: center; gap: 1px;
+                font-size: 10px; color: #2563eb; cursor: pointer;
+                padding: 0 3px; border-radius: 3px; flex-shrink: 0;
+                background: #eff6ff; line-height: 16px;
+            }
+            .gt-doc-badge:hover { background: #dbeafe; }
             .gt-task-row:hover .gt-del-btn, .gt-task-row:hover .gt-edit-btn, .gt-task-row:hover .gt-move-btn { display: inline-block; }
 
             .gt-res-select {
@@ -2246,6 +2253,7 @@
                                                                                         <div class="gt-col gt-col-num">{{ idx + 1 }}</div>
                                                                                         <div class="gt-col gt-col-name" :title="row.name">
                                                                                             <input class="gt-name-input" :value="row.name" @change="updateGanttTaskField(row, 'title', $event.target.value)" @keyup.enter="$event.target.blur()">
+                                                                                            <span v-if="row.docCount > 0" class="gt-doc-badge" :title="row.docCount + ' 個附件'" @click="openGanttTaskEdit(row)">📎{{ row.docCount }}</span>
                                                                                             <button class="gt-move-btn" @click="moveTask(row, -1)" title="上移">▲</button>
                                                                                             <button class="gt-move-btn" @click="moveTask(row, 1)" title="下移">▼</button>
                                                                                             <button class="gt-edit-btn" @click="openGanttTaskEdit(row)" title="編輯任務">✏</button>
@@ -4947,7 +4955,8 @@ const app = createApp({
                             predecessorId: t.predecessor_id || null,
                             predecessor: '',
                             status: t.status,
-                            isOverdue: isOverdue
+                            isOverdue: isOverdue,
+                            docCount: t.document_count || 0
                         });
                     }
                     // Add row for adding new task
@@ -6070,6 +6079,11 @@ const app = createApp({
                 });
                 if (res.ok) {
                     await loadTaskDocuments(taskForm.value.id);
+                    // Refresh gantt row doc count
+                    if (taskForm.value.phase_id && selectedProject.value) {
+                        const phase = selectedProject.value.phases_detail?.find(p => p.id === taskForm.value.phase_id);
+                        if (phase) await loadPhaseTasks(phase);
+                    }
                 } else {
                     const err = await res.json().catch(() => ({}));
                     showToast(err.detail || '上傳失敗', 'error');
@@ -6082,7 +6096,13 @@ const app = createApp({
             if (!confirm(`確定刪除「${doc.original_name}」？`)) return;
             try {
                 const res = await apiRequest(`/documents/${doc.id}`, { method: 'DELETE' });
-                if (res.ok) await loadTaskDocuments(taskForm.value.id);
+                if (res.ok) {
+                    await loadTaskDocuments(taskForm.value.id);
+                    if (taskForm.value.phase_id && selectedProject.value) {
+                        const phase = selectedProject.value.phases_detail?.find(p => p.id === taskForm.value.phase_id);
+                        if (phase) await loadPhaseTasks(phase);
+                    }
+                }
             } catch (e) { console.error('Delete task document error:', e); }
         };
 
