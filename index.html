@@ -5634,9 +5634,24 @@ const app = createApp({
 
         const previewableTypes = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'text/plain', 'text/csv']);
 
-        const downloadDocument = (doc) => {
-            const canPreview = previewableTypes.has(doc.mime_type);
-            window.open(`${API_BASE}/documents/${doc.id}/download${canPreview ? '?inline=true' : ''}`, '_blank');
+        const downloadDocument = async (doc) => {
+            try {
+                const canPreview = previewableTypes.has(doc.mime_type);
+                const url = `${API_BASE}/documents/${doc.id}/download${canPreview ? '?inline=true' : ''}`;
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${token.value}` } });
+                if (!res.ok) { showToast('檔案下載失敗', 'error'); return; }
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                if (canPreview) {
+                    window.open(blobUrl, '_blank');
+                } else {
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = doc.original_name;
+                    a.click();
+                }
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+            } catch (e) { console.error('Download error:', e); showToast('下載失敗', 'error'); }
         };
 
         const deleteDocument = async (doc) => {
